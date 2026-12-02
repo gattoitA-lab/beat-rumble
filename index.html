@@ -253,7 +253,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var UIDEF = { opX: 50, plX: 610, recY: null, hbX: 250, hbY: null, hbW: 460, scX: 480, scY: null, popX: 715, popY: 250, hb1: '#e0399b', hb2: '#19c9b4', text: '#e8e0ff', panel: .3, m1: null, m2: null, hbStyle: 'classic', hbH: 16, hbIcons: 'faces', hbFrame: '#0a0618', dodgeBtn: true, chOX: 250, chOY: 478, chPX: 715, chPY: 478, hidAll: {} };
     var UI = Object.assign({}, UIDEF);
     var CFGDEF = { name: '', title: 'BEAT RUMBLE', tag: 'WEEK 9  -  NEON CARNIVAL', weekTitle: 'WEEK 9', allowBot: true, zoom: 1 };
-    var MODCFG = Object.assign({}, CFGDEF), MODCH = {}, MODPLAYER = null, MODACTIVE = null;
+    var MODCFG = Object.assign({}, CFGDEF), MODCH = {}, MODPLAYER = null, MODACTIVE = null, MCUR = null, MCURSZ = 48, MOUSE = { x: 0, y: 0, on: false };
     var KINDSDEF = function () { return ({ h: { color: '#4cff8a', shape: 'heart', img: null }, m: { color: '#ff3b3b', shape: 'mine', img: null }, hold: { w: 26, alpha: .7 } }); };
     var NOTE = { shape: 'arrow', imgs: [null, null, null, null], scale: 1, kinds: KINDSDEF() };
     var JUDGEDEF = { labels: ['PERFECT', 'Good', 'Ok', 'Bad'], colors: ['#6ff6ff', '#7dff7d', '#ffd24a', '#ff7b7b'], miss: 'Miss', ghost: 'Tap a vuoto!', combo: 'COMBO x{n}!', hold: 'Tenuta!', holdFail: 'Mollato!', heal: 'Cura!', mine: 'Bomba!', dodge: 'Schivata!', hit: 'Colpito!', style: 'pop', font: 'sans', size: 34, stroke: true };
@@ -2344,6 +2344,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     cv.addEventListener('pointerdown', function (e) {
         var e_25, _a, e_26, _b;
         e.preventDefault();
+        var mpt = logical(e);
+        MOUSE.on = e.pointerType !== 'touch';
+        MOUSE.x = mpt.x;
+        MOUSE.y = mpt.y;
         if (state === 'mods')
             return;
         if (state === 'film') {
@@ -2436,11 +2440,17 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         else
             confirmAct();
     });
+    cv.addEventListener('pointerleave', function () { MOUSE.on = false; });
+    cv.addEventListener('pointercancel', function () { MOUSE.on = false; });
     cv.addEventListener('pointermove', function (e) {
         var e_27, _a;
+        var mp = logical(e);
+        MOUSE.on = e.pointerType !== 'touch';
+        MOUSE.x = mp.x;
+        MOUSE.y = mp.y;
         if (!MENUS.includes(state) || e.pointerType !== 'mouse')
             return;
-        var p = logical(e);
+        var p = mp;
         try {
             for (var hits_2 = __values(hits), hits_2_1 = hits_2.next(); !hits_2_1.done; hits_2_1 = hits_2.next()) {
                 var r = hits_2_1.value;
@@ -3838,7 +3848,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function normMod(m) {
         m = m && typeof m === 'object' ? m : {};
-        var o = { v: 1, name: m.name || 'La mia mod', author: m.author || '', title: m.title || '', tag: m.tag || '', weekTitle: m.weekTitle || '', allowBot: m.allowBot !== false, zoom: +m.zoom || 1,
+        var o = { v: 1, name: m.name || 'La mia mod', author: m.author || '', title: m.title || '', tag: m.tag || '', weekTitle: m.weekTitle || '', allowBot: m.allowBot !== false, zoom: +m.zoom || 1, cursor: m.cursor || null, cursorSize: Math.max(16, Math.min(160, +m.cursorSize || 48)),
             chars: Array.isArray(m.chars) ? m.chars : [], player: m.player || null, songs: Array.isArray(m.songs) ? m.songs : [],
             judge: (m.judge && typeof m.judge === 'object') ? m.judge : {},
             notes: Object.assign({ shape: 'arrow', colors: DEFCOLORS.slice(), imgs: [null, null, null, null], scale: 1 }, m.notes || {}),
@@ -3932,6 +3942,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         ['h', 'm'].forEach(function (k) { var K = m.notes.kinds && m.notes.kinds[k]; if (K && K.img && K.img.src)
             all.push(K.img); });
         (m.chars || []).concat(m.player ? [m.player] : []).forEach(function (c) { return Object.values(c.anims || {}).forEach(function (a) { return (a && a.frames || []).forEach(function (f) { return f && f.src && all.push(f); }); }); });
+        if (m.cursor && m.cursor.src)
+            all.push(m.cursor);
         (m.songs || []).forEach(function (s) { if (s.floorImg && s.floorImg.src)
             all.push(s.floorImg); (s.events || []).forEach(function (e) { if (e && e.img && e.img.src)
             all.push(e.img); }); if (s.bg && s.bg.src)
@@ -3958,6 +3970,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     function applyMod(m0) {
         if (!m0) {
             MODACTIVE = null;
+            MCUR = null;
+            try {
+                cv.style.cursor = '';
+            }
+            catch (e) { }
             MODMENU = defMenu();
             setTimeout(menuMusicRefresh, 0);
             MODCFG = Object.assign({}, CFGDEF);
@@ -3974,6 +3991,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
         var m = normMod(m0);
         MODACTIVE = m;
+        MCUR = (m.cursor && m.cursor.src) ? m.cursor : null;
+        MCURSZ = m.cursorSize || 48;
+        try {
+            cv.style.cursor = MCUR ? 'none' : '';
+        }
+        catch (e) { }
         MODMENU = m.menu;
         setTimeout(menuMusicRefresh, 0);
         MODCFG = { name: m.name, title: m.title || CFGDEF.title, tag: m.tag || ('MOD  -  ' + m.name), weekTitle: m.weekTitle || 'MOD', allowBot: m.allowBot, zoom: m.zoom };
@@ -4813,6 +4836,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         box.appendChild(h('h2', { text: 'La tua mod' }));
         box.appendChild(h('div', { class: 'grid' }, fText('Nome della mod', m, 'name'), fText('Autore', m, 'author'), fText('Titolo nel gioco', m, 'title', 'BEAT RUMBLE'), fText('Sottotitolo', m, 'tag', 'WEEK 9 - NEON CARNIVAL'), fText('Nome della Storia', m, 'weekTitle', 'WEEK 9'), fRange('Zoom schermo (tutte le canzoni)', m, 'zoom', .7, 1.6, .05, function (v) { return Number(v).toFixed(2) + 'x'; })));
         box.appendChild(fChk('Gli altri possono attivare il Bot Play (il bot preme le frecce del Player 1 e non salva i record)', m, 'allowBot'));
+        box.appendChild(h('h2', { text: 'Cursore del mouse' }));
+        box.appendChild(h('div', { class: 'note', text: 'Sostituisce la freccia del mouse per chi gioca alla mod (nei menu e in partita). Puoi disegnarlo, caricare un\'immagine o un video: viene mostrato alla dimensione scelta.' }));
+        box.appendChild(h('div', { class: 'slots' }, mediaPicker(function () { return m.cursor; }, function (sp) { m.cursor = sp; }, function () { m.cursor = null; }, { label: 'Cursore', size: 96, paintSize: { w: 128, h: 128 } })));
+        box.appendChild(h('div', { class: 'grid' }, fRange('Dimensione cursore (px)', m, 'cursorSize', 16, 160, 2, function (v) { return Math.round(v) + ' px'; })));
         box.appendChild(h('h2', { text: 'Salva e usa' }));
         box.appendChild(h('div', { class: 'note', text: 'Quando installi la mod nel gioco, sostituisce tutte le canzoni, i personaggi e le impostazioni. Dopo aver ricaricato la pagina e ancora attiva. Con "Ripristina" torni al gioco originale.' }));
         box.appendChild(h('div', { class: 'row' }, h('button', { class: 'b pri', type: 'button', onclick: installMod }, 'Installa nel gioco'), h('button', { class: 'b', type: 'button', onclick: downloadMod }, 'Scarica la mod (.json)'), fileBtn('Importa una mod', '.json,application/json', importModFile), h('button', { class: 'b x', type: 'button', onclick: restoreOriginal }, 'Ripristina il gioco originale'), h('button', { class: 'b x', type: 'button', onclick: function () { MG.mod = normMod({ name: 'La mia mod', songs: [Object.assign(songDefaults(), { name: 'Prima canzone' })] }); MG.ci = 0; MG.si = 0; touch(); renderMG(); toast('Nuova mod vuota creata'); } }, 'Nuova mod vuota')));
@@ -9938,6 +9965,31 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
         GP.prev = cur;
     }
+    function drawModCursor() {
+        if (!MCUR || !MOUSE.on || state === 'mods')
+            return;
+        var e = null, src = null;
+        try {
+            e = getSprite(MCUR);
+            src = e ? spriteSource(e) : null;
+        }
+        catch (err) { }
+        try {
+            if (!src) {
+                if (cv.style.cursor === 'none')
+                    cv.style.cursor = '';
+                return;
+            }
+            if (cv.style.cursor !== 'none')
+                cv.style.cursor = 'none';
+        }
+        catch (err) { }
+        var h = MCURSZ || 48, w = h * ((e.w || 1) / (e.h || 1));
+        g.save();
+        g.globalAlpha = 1;
+        g.drawImage(src, MOUSE.x - w / 2, MOUSE.y - h / 2, w, h);
+        g.restore();
+    }
     function gpHud() {
         if (!GP.on)
             return;
@@ -9968,6 +10020,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 g.restore();
                 txt(fsNote.s, W / 2, H - 85, 18, '#fff', 'center', false);
             }
+            drawModCursor();
         }
         catch (e) {
             try {
