@@ -12,6 +12,7 @@ html,body{margin:0;height:100%;background:#07030f;overflow:hidden;touch-action:n
 #wrap{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center}
 html.fit #wrap:not(.mini) canvas{width:100%!important;height:100%!important}
 canvas{width:min(100vw,177.78vh);aspect-ratio:16/9;height:auto;background:#000;touch-action:none;display:block}
+html.brcursor,html.brcursor body,html.brcursor #wrap,html.brcursor canvas{cursor:none!important}
 </style>
 </head>
 <body>
@@ -400,7 +401,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         if (!run || !AC)
             return;
         OUT = run.master;
-        if (run.bgv && !run.bgvOn && AC.currentTime >= run.vAt) {
+        if (state !== 'paused' && run.bgv && !run.bgvOn && AC.currentTime >= run.vAt) {
             run.bgvOn = 1;
             try {
                 run.bgv.currentTime = 0;
@@ -1559,9 +1560,50 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         return; var i = dlg.i; dlg = null; beginRun(i); }
     function startWeek() { mode = 'week'; tot = newTot(); songIdx = 0; startRun(0); }
     function startFree(i) { mode = 'free'; tot = newTot(); songIdx = i; startRun(i); }
+    function gameVideos() {
+        var out = [];
+        if (run) {
+            if (run.bgv)
+                out.push(run.bgv);
+            if (run.filmFx && run.filmFx.vid)
+                out.push(run.filmFx.vid);
+        }
+        if (FILM && FILM.vid)
+            out.push(FILM.vid);
+        try {
+            SPR.forEach(function (e) { if (e && e.el && e.el.tagName === 'VIDEO')
+                out.push(e.el); });
+        }
+        catch (e) { }
+        return out;
+    }
+    function pauseGameVideos() {
+        gameVideos().forEach(function (v) {
+            if (!v.paused) {
+                try {
+                    v._brResume = 1;
+                    v.pause();
+                }
+                catch (e) { }
+            }
+        });
+    }
+    function resumeGameVideos() {
+        gameVideos().forEach(function (v) {
+            if (v._brResume) {
+                v._brResume = 0;
+                try {
+                    var pr = v.play();
+                    if (pr && pr.catch)
+                        pr.catch(function () { });
+                }
+                catch (e) { }
+            }
+        });
+    }
     function pauseGame() { if (state !== 'playing' || !AC.suspend)
-        return; AC.suspend(); state = 'paused'; }
-    function resumeGame() { AC.resume(); state = 'playing'; }
+        return; AC.suspend(); state = 'paused'; pauseGameVideos(); }
+    function resumeGame() { AC.resume(); state = 'playing'; resumeGameVideos(); }
     function toMenu() {
         if (run)
             killRun(run);
@@ -2955,7 +2997,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 e.cv.height = e.ch;
                 e.cx = e.cv.getContext('2d', { willReadFrequently: true });
                 e.ready = true;
-                if (!(run && run.bgv === v_1 && !run.bgvOn))
+                if (state !== 'paused' && !(run && run.bgv === v_1 && !run.bgvOn))
                     v_1.play().catch(function () { });
             });
             e.el = v_1;
@@ -2978,7 +3020,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             return null;
         if (e.spec.type === 'video') {
             var v = e.el;
-            if (v.paused && !(run && run.bgv === v && !run.bgvOn))
+            if (v.paused && state !== 'paused' && !(run && run.bgv === v && !run.bgvOn))
                 v.play().catch(function () { });
             if (e.spec.key && e.spec.key.on) {
                 e.cx.clearRect(0, 0, e.cw, e.ch);
@@ -3973,6 +4015,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             MCUR = null;
             try {
                 cv.style.cursor = '';
+                document.documentElement.classList.remove('brcursor');
             }
             catch (e) { }
             MODMENU = defMenu();
@@ -7433,6 +7476,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     catch (e) { } }
     function openMods() {
         state = 'mods';
+        try { document.documentElement.classList.remove('brcursor'); } catch (e) { }
         if (!MG.root)
             buildMG();
         MG.root.hidden = false;
@@ -10271,8 +10315,13 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         GP.prev = cur;
     }
     function drawModCursor() {
-        if (!MCUR || !MOUSE.on || state === 'mods')
+        if (!MCUR || !MOUSE.on || state === 'mods') {
+            try {
+                document.documentElement.classList.remove('brcursor');
+            }
+            catch (e) { }
             return;
+        }
         var e = null, src = null;
         try {
             e = getSprite(MCUR);
@@ -10283,10 +10332,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             if (!src) {
                 if (cv.style.cursor === 'none')
                     cv.style.cursor = '';
+                document.documentElement.classList.remove('brcursor');
                 return;
             }
             if (cv.style.cursor !== 'none')
                 cv.style.cursor = 'none';
+            document.documentElement.classList.add('brcursor');
         }
         catch (err) { }
         var h = MCURSZ || 48, w = h * ((e.w || 1) / (e.h || 1));
