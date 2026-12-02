@@ -3816,15 +3816,19 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             tone(def.wave || 'square', mtof((def.pitch || 72) + [0, 2, 4, 7][lane | 0]), t, .22, def.vol == null ? .25 : def.vol);
             return true;
         }
-        if (def.kind === 'file' && def.src) {
-            var b = sndBuf(def.src);
+        if (def.kind === 'file') {
+            var laneDef = def.perLane && def.lanes ? def.lanes[lane | 0] : null;
+            var useDef = (laneDef && laneDef.src) ? laneDef : def;
+            if (!useDef.src)
+                return true;
+            var b = sndBuf(useDef.src);
             if (b) {
                 var s = AC.createBufferSource();
                 s.buffer = b;
-                if (def.vary)
+                if (def.vary && useDef === def)
                     s.playbackRate.value = [.85, 1, 1.15, 1.3][lane | 0];
                 var gn = AC.createGain();
-                gn.gain.value = def.vol == null ? .8 : def.vol;
+                gn.gain.value = useDef.vol == null ? (def.vol == null ? .8 : def.vol) : useDef.vol;
                 s.connect(gn);
                 gn.connect(OUT);
                 s.start(t);
@@ -6747,10 +6751,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
         if (def.kind === 'file' && def.vol == null)
             def.vol = .8;
-        var sndState = def.kind === 'default' ? 'Suono originale del gioco' : def.kind === 'synth' ? 'Suono sintetico' : def.kind === 'none' ? 'Silenzio' : (def.src ? 'Audio presente' : 'Nessun audio');
+        var laneCount = def.lanes ? def.lanes.filter(function (l) { return l && l.src; }).length : 0;
+        var sndState = def.kind === 'default' ? 'Suono originale del gioco' : def.kind === 'synth' ? 'Suono sintetico' : def.kind === 'none' ? 'Silenzio' : (def.perLane ? 'Audio diverso per ogni freccia (' + laneCount + '/4)' : (def.src ? 'Audio presente' : 'Nessun audio'));
         var card = h('div', { class: 'card' });
         card.appendChild(h('h2', { text: title }));
-        card.appendChild(h('div', { class: 'grid' }, fSel('Tipo di suono', def, 'kind', [['default', 'Originale del gioco'], ['synth', 'Voce sintetica'], ['file', 'Mio file audio / registrazione'], ['none', 'Silenzio']], false, renderMG), def.kind === 'synth' ? fSel('Onda', def, 'wave', [['square', 'Quadra'], ['triangle', 'Triangolare'], ['sine', 'Morbida'], ['sawtooth', 'Ruvida']]) : null, def.kind === 'synth' ? fNum('Altezza (nota MIDI)', def, 'pitch', 30, 100, 1) : null, (def.kind === 'synth' || def.kind === 'file') ? fRange('Volume', def, 'vol', .05, 1, .05, function (v) { return Math.round(v * 100) + '%'; }) : null, def.kind === 'file' ? fChk('Cambia tono per ogni freccia', def, 'vary') : null));
+        card.appendChild(h('div', { class: 'grid' }, fSel('Tipo di suono', def, 'kind', [['default', 'Originale del gioco'], ['synth', 'Voce sintetica'], ['file', 'Mio file audio / registrazione'], ['none', 'Silenzio']], false, renderMG), def.kind === 'synth' ? fSel('Onda', def, 'wave', [['square', 'Quadra'], ['triangle', 'Triangolare'], ['sine', 'Morbida'], ['sawtooth', 'Ruvida']]) : null, def.kind === 'synth' ? fNum('Altezza (nota MIDI)', def, 'pitch', 30, 100, 1) : null, (def.kind === 'synth' || def.kind === 'file') ? fRange('Volume', def, 'vol', .05, 1, .05, function (v) { return Math.round(v * 100) + '%'; }) : null, def.kind === 'file' ? fChk('Cambia il tono (altezza) per ogni freccia', def, 'vary') : null));
         if (def.kind !== 'none' && def.kind !== 'default' || true) {
             var setA_1 = function (src, msg) { def.src = src; def.kind = 'file'; if (def.vol == null)
                 def.vol = .8; touch(); renderMG(); toast(msg); };
@@ -6760,6 +6765,16 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             var capInp_1 = h('input', { type: 'file', accept: 'audio/*', capture: 'microphone', style: 'display:none', onchange: function (e) { var f = e.target.files[0]; e.target.value = ''; if (f)
                     rd_1(f); } });
             card.appendChild(h('div', { class: 'row' }, recBtn_1, h('span', null, capInp_1, h('button', { class: 'b', type: 'button', onclick: function () { return capInp_1.click(); }, title: 'Apre il registratore del telefono/tablet' }, '🎙 Usa il registratore del dispositivo')), fileBtn('Carica un file audio', 'audio/*', rd_1), h('span', { class: 'note', text: sndState })));
+            if (def.kind === 'file') {
+                card.appendChild(h('div', { class: 'note', text: 'Suono diverso per ogni freccia: carica un file per Sinistra, Giu, Su e Destra. Se e spento, tutte le note usano lo stesso suono.' }));
+                card.appendChild(fChk('Suono diverso per ogni freccia', def, 'perLane', function () { if (def.perLane) { def.lanes = def.lanes || [null, null, null, null]; } renderMG(); }));
+                if (def.perLane) {
+                    def.lanes = def.lanes || [null, null, null, null];
+                    var laneNames = ['Sinistra', 'Giu', 'Su', 'Destra'];
+                    var setLane = function (i) { return function (f) { var fr = new FileReader(); fr.onload = function () { def.kind = 'file'; def.lanes = def.lanes || [null, null, null, null]; def.lanes[i] = { src: fr.result, name: f.name || '' }; touch(); renderMG(); toast('Audio di ' + laneNames[i] + ' caricato'); }; fr.readAsDataURL(f); }; };
+                    card.appendChild(h('div', { class: 'slots' }, laneNames.map(function (l, i) { return h('div', { class: 'slot' }, h('div', { class: 'sl', text: l }), h('div', { class: 'note', text: (def.lanes[i] && def.lanes[i].src) ? 'Audio presente' : 'Usa il suono comune' }), h('div', { class: 'row' }, fileBtn('Carica audio', 'audio/*', setLane(i)), (def.lanes[i] && def.lanes[i].src) ? h('button', { class: 'b x sm', type: 'button', onclick: function () { def.lanes[i] = null; touch(); renderMG(); } }, 'Togli') : null)); })));
+                }
+            }
         }
         card.appendChild(h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'b pri', type: 'button', onclick: function () { return testSnd(def, isHit); } }, '▶ Prova il suono')));
         return card;
