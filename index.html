@@ -346,7 +346,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var _a = __read(sg.prog[bar % 4], 2), off = _a[0], q = _a[1], root = sg.root + off, iv = q === 'm' ? [0, 3, 7] : [0, 4, 7];
         var M = sg.music;
         if (M && M.on) {
-            if (bar >= 1 && bar < run.bars - 2) {
+            if (bar >= run.mBar && bar < run.bars - 2) {
                 var nb = Math.max(1, M.bars | 0 || 4), i = step % (nb * 16), sc_1 = SCALES[M.scale] || SCALES.minor;
                 var dg = function (d) { return sg.root + sc_1[((d % 8) + 8) % 8]; };
                 if (M.k && M.k[i])
@@ -366,7 +366,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 tone('sine', s === 12 ? 1000 : 660, t, .15, .25);
             return;
         }
-        if (bar >= 1 && bar < run.bars - 2) {
+        if (bar >= run.mBar && bar < run.bars - 2) {
             if (sg.kick.includes(s))
                 kick(t);
             if (s === 4 || s === 12) {
@@ -384,7 +384,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             if (sg.arp)
                 tone('square', mtof(root + 24 + iv[s % 3]), t, sd * .8, .018);
         }
-        if (s === 0)
+        if (bar >= run.mBar && s === 0)
             iv.forEach(function (i) { return tone('triangle', mtof(root + i), t, sd * 15, .06); });
         if (bar === 1 && s % 4 === 0)
             tone('sine', s === 12 ? 1000 : 660, t, .15, .25);
@@ -1488,7 +1488,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
         var atks = events.filter(function (e) { return e.type === 'attack'; }).map(function (e) { return ({ ts: e.ts, th: e.ts + Math.max(.5, +e.warn || 2) * bs, kind: e.kind || 'ball', zone: e.zone || 'low', dmg: +e.dmg || .12, res: null }); });
         var runT0 = AC.currentTime + .35;
-        run = { i: i, sg: sg, stepDur: stepDur, bars: bars, endT: endT, fileMode: !!abuf, player: (sg.pl && MODCH[sg.pl]) || MODPLAYER || null, master: master, sfx: sfx, startTime: runT0, vAt: runT0 + 7 * spb, nextStep: 0, spd: sg.speed * opts.speed, notes: notes, health: .5, score: 0, combo: 0, maxCombo: 0,
+        var runCd = sg.cd == null ? 4 : Math.max(0, Math.min(8, +sg.cd));
+        run = { i: i, sg: sg, stepDur: stepDur, bars: bars, endT: endT, fileMode: !!abuf, player: (sg.pl && MODCH[sg.pl]) || MODPLAYER || null, master: master, sfx: sfx, startTime: runT0, vAt: runT0 + (sg.vWhen === 'start' ? 0 : (runCd > 0 ? 7 : 8) * spb), mBar: sg.mWhen === 'start' ? 0 : sg.mWhen === 'via' ? 2 : 1, nextStep: 0, spd: sg.speed * opts.speed, notes: notes, health: .5, score: 0, combo: 0, maxCombo: 0,
             c: [0, 0, 0, 0], miss: 0, ghost: 0, held: [0, 0, 0, 0], flash: [-9, -9, -9, -9], oflash: [-9, -9, -9, -9],
             opp: { lane: -1, t: -9 }, ply: { lane: -1, t: -9, miss: false }, pops: [], st: -.35, timer: null, shakeT: -9, shakeK: 1, bump: -9,
             hurtT: -9, dmg: [], bot: !!((opts.bot && MODCFG.allowBot !== false) || (PREV.on && PREV.bot)), botRel: [0, 0, 0, 0], hi: 0, events: events, ei: 0, segs: segs, zm: 1, zt: 1, rot: 0, spin: null, fl: null, curOpp: sg.opp,
@@ -1521,7 +1522,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             gn.gain.value = sg.audio.vol == null ? .9 : sg.audio.vol;
             so.connect(gn);
             gn.connect(master);
-            so.start(run.startTime + Math.max(0, sg.audio.start || 0));
+            so.start(run.startTime + (sg.mWhen === 'via' ? 8 * spb : sg.mWhen === 'start' ? 0 : Math.max(0, sg.audio.start || 0)));
             run.src = so;
         }
         if (SND.hit.kind === 'file' && SND.hit.src)
@@ -2944,7 +2945,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 e.cv.height = e.ch;
                 e.cx = e.cv.getContext('2d', { willReadFrequently: true });
                 e.ready = true;
-                v_1.play().catch(function () { });
+                if (!(run && run.bgv === v_1 && !run.bgvOn))
+                    v_1.play().catch(function () { });
             });
             e.el = v_1;
         }
@@ -3825,7 +3827,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     /* ---- struttura della mod ---- */
     var CHARDEF = function () { return ({ id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 9999), name: 'Nuovo personaggio', sprites: {}, anims: {}, voice: { sing: { kind: 'default' }, hit: { kind: 'default' }, miss: { kind: 'default' } }, scale: 1, ox: 0, oy: 0, height: 300, flip: false, idleAnim: 'bounce', pressAnim: 'shift' }); };
     function songDefaults() {
-        return { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 99999), name: 'Nuova canzone', opp: 'lumi', pl: '', film: [], bpm: 120, root: 57, prog: 0, kick: 1, p8: .6, p16: .1, pj: .05, mut: .15, cycles: 6, speed: 440, pen: .055, arp: true, seed: Math.floor(Math.random() * 99999), zoom: 1,
+        return { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 99999), name: 'Nuova canzone', opp: 'lumi', pl: '', film: [], cd: 4, mWhen: 'auto', vWhen: 'via', bpm: 120, root: 57, prog: 0, kick: 1, p8: .6, p16: .1, pj: .05, mut: .15, cycles: 6, speed: 440, pen: .055, arp: true, seed: Math.floor(Math.random() * 99999), zoom: 1,
             bg: { kind: 'preset', preset: 'aurora', c1: '#10063a', c2: '#ff4fa3', src: '', type: 'image', key: { on: false, color: '#ffffff', tol: 60 }, anim: 'none' }, dialogue: [], events: [], objects: [], floor: true, chartOn: true, chart: [], endBeat: 0, audioMode: 'synth', audio: { src: '', name: '', vol: .9, start: 0 }, music: null, ph: 0, pheal: 0, pmine: 0, heal: .1, hitTone: false, oppTone: false, advO: 0, advP: 0, advT: .35, floorKind: 'neon', floorAnim: 'none', floorC1: '', floorC2: '', floorY: 440, floorImg: null };
     }
     function normMod(m) {
@@ -3856,6 +3858,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             r.bg = Object.assign(d.bg, s.bg || {});
             r.film = Array.isArray(r.film) ? r.film : [];
             r.pl = r.pl || '';
+            r.cd = r.cd == null ? 4 : Math.max(0, Math.min(8, +r.cd));
+            r.mWhen = r.mWhen || 'auto';
+            r.vWhen = r.vWhen || 'via';
             r.dialogue = r.dialogue || [];
             r.events = r.events || [];
             r.objects = r.objects || [];
@@ -3892,7 +3897,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var bg = s.bg || {};
         var opp = (s.opp && s.opp.indexOf('mod:') === 0 && !(m.chars || []).some(function (x) { return 'mod:' + x.id === s.opp; })) ? 'lumi' : (s.opp || 'lumi');
         var diff = Math.max(1, Math.min(9, Math.round((s.bpm - 70) / 17 + s.p8 * 3 + s.p16 * 3)));
-        return { name: s.name || ('Canzone ' + (i + 1)), opp: opp, oppName: oppNameOf(opp, m), diff: diff, k: 0, mod: true, pl: s.pl || '', film: Array.isArray(s.film) ? s.film : [],
+        return { name: s.name || ('Canzone ' + (i + 1)), opp: opp, oppName: oppNameOf(opp, m), diff: diff, k: 0, mod: true, pl: s.pl || '', film: Array.isArray(s.film) ? s.film : [], cd: s.cd == null ? 4 : Math.max(0, Math.min(8, +s.cd)), mWhen: s.mWhen || 'auto', vWhen: s.vWhen || 'via',
             bpm: s.bpm, root: s.root, prog: PROGS[(s.prog | 0) % PROGS.length], kick: KICKS[(s.kick | 0) % KICKS.length],
             p8: s.p8, p16: s.p16, pj: s.pj, mut: s.mut, cycles: Math.max(3, Math.min(2000, Math.max(s.cycles | 0, Math.ceil(((s.chart || []).reduce(function (q, c) { return Math.max(q, (c.b || 0) + (c.len || 0)); }, 0) + 12) / 16)))), speed: s.speed, pen: s.pen, arp: s.arp ? 1 : 0, seed: s.seed | 0,
             bg: [bg.c1 || '#10063a', bg.c2 || '#ff4fa3'], deco: bg.kind === 'preset' ? (bg.preset || 'none') : 'none', bgc: (bg.kind === 'image' || bg.kind === 'video') && bg.src ? bg : null,
@@ -5056,20 +5061,20 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         box.appendChild(fChk('Arpeggio sintetico (musica piu ricca)', s, 'arp'));
         box.appendChild(h('div', { class: 'note', text: 'Il player puo essere diverso per ogni canzone: crea il personaggio nella scheda Personaggi e sceglilo in "Player per questa canzone": suoneranno lui e la sua voce al posto del player della mod.' }));
         box.appendChild(h('h2', { text: 'Musica' }));
-        box.appendChild(h('div', { class: 'grid' }, fSel('Come crei la musica', s, 'audioMode', [['synth', 'Generata dal gioco (accordi, ritmo, arpeggio)'], ['maker', 'Compositore: scrivi tu ritmo e melodia'], ['file', 'Il mio file audio (MP3, WAV, OGG)']], false, function () { stopAudioPreview(); stopMaker(); renderMG(); })));
+        box.appendChild(h('div', { class: 'grid' }, fSel('Come crei la musica', s, 'audioMode', [['synth', 'Generata dal gioco (accordi, ritmo, arpeggio)'], ['maker', 'Compositore: scrivi tu ritmo e melodia'], ['file', 'Il mio file audio (MP3, WAV, OGG)']], false, function () { stopAudioPreview(); stopMaker(); renderMG(); }), fSel('Quando parte la musica', s, 'mWhen', [['auto', 'Come impostato'], ['via', 'Al VIA (con le note)'], ['start', "All'inizio (prima del conto alla rovescia)"]], false, renderMG)));
         if (s.audioMode === 'file')
             box.appendChild(audioEditor(s));
         else if (s.audioMode === 'maker')
             box.appendChild(musicMaker(s));
         box.appendChild(h('h2', { text: 'Note e difficolta' }));
-        box.appendChild(h('div', { class: 'grid' }, fNum('Lunghezza minima (cicli da 16 beat; si allunga da sola con le tue note)', s, 'cycles', 3, 2000, 1), fRange('Velocita note', s, 'speed', 250, 800, 5), fRange('Danno per errore', s, 'pen', .01, .15, .005, function (v) { return Math.round(v * 1000) / 10 + '%'; }), fRange('Zoom schermo canzone', s, 'zoom', .7, 1.6, .05, function (v) { return Number(v).toFixed(2) + 'x'; }), fRange('Vita recuperata da una cura', s, 'heal', .02, .3, .01, function (v) { return Math.round(v * 100) + '%'; })));
+        box.appendChild(h('div', { class: 'grid' }, fNum('Conto alla rovescia (beat prima del VIA; 0 = nessuno)', s, 'cd', 0, 8, 1), fNum('Lunghezza minima (cicli da 16 beat; si allunga da sola con le tue note)', s, 'cycles', 3, 2000, 1), fRange('Velocita note', s, 'speed', 250, 800, 5), fRange('Danno per errore', s, 'pen', .01, .15, .005, function (v) { return Math.round(v * 1000) / 10 + '%'; }), fRange('Zoom schermo canzone', s, 'zoom', .7, 1.6, .05, function (v) { return Number(v).toFixed(2) + 'x'; }), fRange('Vita recuperata da una cura', s, 'heal', .02, .3, .01, function (v) { return Math.round(v * 100) + '%'; })));
         box.appendChild(h('div', { class: 'note', text: 'Le note le crei sempre tu, il gioco non le inventa: apri la scheda Spartito e piazzale a mano, oppure registrale premendo i tasti (o toccando) mentre senti il metronomo; con il Compositore scrivi anche la musica. Cure, mine e note lunghe si mettono nello Spartito.' }));
         // sfondo
         box.appendChild(h('h2', { text: 'Sfondo' }));
         var bg = s.bg;
         box.appendChild(h('h2', { text: 'Movimento dei personaggi' }));
         box.appendChild(h('div', { class: 'grid' }, fNum('L\'avversario AVANZA quando preme una nota (pixel, 0 = fermo, negativo = indietreggia)', s, 'advO', -300, 420, 5), fNum('Il Player AVANZA quando colpisce una nota (pixel, 0 = fermo)', s, 'advP', -300, 420, 5), fNum('Tempo per tornare indietro (secondi)', s, 'advT', .1, 3, .05)));
-        box.appendChild(h('div', { class: 'grid' }, fSel('Tipo di sfondo', bg, 'kind', [['preset', 'Scena animata'], ['color', 'Colore sfumato'], ['image', 'Immagine o disegno'], ['video', 'Video']], false, renderMG), bg.kind === 'preset' ? fSel('Scena', bg, 'preset', BGPRESETS.map(function (p) { return [p, p === 'none' ? 'Nessuna' : p]; })) : null, fColor('Colore 1', bg, 'c1'), fColor('Colore 2', bg, 'c2'), (bg.kind === 'image' || bg.kind === 'video') ? fSel('Animazione sfondo', bg, 'anim', [['none', 'Ferma'], ['pan', 'Scorre'], ['zoom', 'Zoom lento'], ['pulse', 'Pulsa a tempo']]) : null));
+        box.appendChild(h('div', { class: 'grid' }, fSel('Tipo di sfondo', bg, 'kind', [['preset', 'Scena animata'], ['color', 'Colore sfumato'], ['image', 'Immagine o disegno'], ['video', 'Video']], false, renderMG), bg.kind === 'preset' ? fSel('Scena', bg, 'preset', BGPRESETS.map(function (p) { return [p, p === 'none' ? 'Nessuna' : p]; })) : null, fColor('Colore 1', bg, 'c1'), fColor('Colore 2', bg, 'c2'), (bg.kind === 'image' || bg.kind === 'video') ? fSel('Animazione sfondo', bg, 'anim', [['none', 'Ferma'], ['pan', 'Scorre'], ['zoom', 'Zoom lento'], ['pulse', 'Pulsa a tempo']]) : null, bg.kind === 'video' ? fSel('Il video parte', s, 'vWhen', [['via', 'Al VIA'], ['start', "All'inizio (prima del conto alla rovescia)"]]) : null));
         if (bg.kind === 'image' || bg.kind === 'video') {
             box.appendChild(h('div', { class: 'slots' }, mediaPicker(function () { return bg.src ? bg : null; }, function (sp) { return Object.assign(bg, sp); }, function () { bg.src = ''; }, { label: 'Sfondo (carica o disegna)', size: 140, paintSize: { w: 960, h: 540, full: true } })));
         }
@@ -5220,10 +5225,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }), a.src ? h('span', { class: 'note', text: (a.name || 'audio') + (a.len ? '  -  ' + Math.round(a.len) + ' s' : '') }) : h('span', { class: 'note', text: 'Nessun file caricato' })));
         if (!a.src)
             return box;
-        box.appendChild(h('div', { class: 'grid', style: 'margin-top:8px' }, fRange('Volume', a, 'vol', .1, 1, .05, function (v) { return Math.round(v * 100) + '%'; }), h('label', { class: 'f' }, h('span', { text: 'Inizio della musica (secondi, dopo il via)' }), h('input', { type: 'number', step: .01, min: 0, max: 60, value: a.start, oninput: function (e) { var v = parseFloat(e.target.value); if (!isNaN(v)) {
+        box.appendChild(h('div', { class: 'grid', style: 'margin-top:8px' }, fRange('Volume', a, 'vol', .1, 1, .05, function (v) { return Math.round(v * 100) + '%'; }), (s.mWhen || 'auto') === 'auto' ? h('label', { class: 'f' }, h('span', { text: 'Inizio della musica (secondi, dopo il via)' }), h('input', { type: 'number', step: .01, min: 0, max: 60, value: a.start, oninput: function (e) { var v = parseFloat(e.target.value); if (!isNaN(v)) {
                 a.start = Math.max(0, v);
                 touch();
-            } } })), fNum('BPM della canzone', s, 'bpm', 40, 260, .1), fChk('Suono tipo "tic" quando prendi una nota (invece di niente)', s, 'hitTone')));
+            } } })) : null, fNum('BPM della canzone', s, 'bpm', 40, 260, .1), fChk('Suono tipo "tic" quando prendi una nota (invece di niente)', s, 'hitTone')));
         box.appendChild(h('div', { class: 'row', style: 'margin-top:6px' }, h('button', { class: 'b', type: 'button', onclick: function () { a.start = Math.max(0, +((a.start || 0) - .05).toFixed(3)); touch(); renderMG(); } }, 'Inizio -0.05s'), h('button', { class: 'b', type: 'button', onclick: function () { a.start = +((a.start || 0) + .05).toFixed(3); touch(); renderMG(); } }, 'Inizio +0.05s'), h('button', { class: 'b pri', type: 'button', onclick: function () { return playAudioPreview(s, true); } }, '▶ Ascolta con metronomo'), h('button', { class: 'b', type: 'button', onclick: function () { return playAudioPreview(s, false); } }, '▶ Ascolta'), h('button', { class: 'b x', type: 'button', onclick: stopAudioPreview }, '■ Stop'), h('button', { class: 'b x', type: 'button', onclick: function () { stopAudioPreview(); a.src = ''; a.name = ''; a.len = 0; touch(); renderMG(); } }, 'Togli audio')));
         // forma d'onda
         var cvp = h('canvas', { width: 900, height: 110, class: 'pv', style: 'width:100%;max-width:900px;height:auto;margin-top:8px' });
@@ -9138,11 +9143,21 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             txt(r.combo + ' COMBO', 0, 0, 22, '#fff', 'center', true);
             g.restore();
         }
-        if (beat >= 4 && beat < 8) {
-            var i = Math.floor(beat) - 4, f = beat % 1;
+        var cdb = Math.max(0, Math.min(8, r.sg.cd == null ? 4 : +r.sg.cd));
+        if (cdb > 0 && beat >= 8 - cdb && beat < 8) {
+            var lbl, f;
+            if (beat >= 7) {
+                lbl = 'VAI!';
+                f = beat - 7;
+            }
+            else {
+                var nb = Math.max(1, cdb - 1), u = (beat - (8 - cdb)) / nb * 3;
+                lbl = ['3', '2', '1'][Math.min(2, Math.max(0, Math.floor(u)))];
+                f = u - Math.floor(u);
+            }
             g.save();
             g.globalAlpha = 1 - f * .6;
-            txt(['3', '2', '1', 'VAI!'][i], W / 2, 230, 110 - f * 20, '#fff', 'center', true);
+            txt(lbl, W / 2, 230, 110 - f * 20, '#fff', 'center', true);
             g.restore();
         }
         var bx = UI.hbX;
