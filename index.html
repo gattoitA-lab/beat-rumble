@@ -400,7 +400,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         if (!run || !AC)
             return;
         OUT = run.master;
-        if (run.bgv && !run.bgvOn && AC.currentTime >= run.startTime) {
+        if (run.bgv && !run.bgvOn && AC.currentTime >= run.vAt) {
             run.bgvOn = 1;
             try {
                 run.bgv.currentTime = 0;
@@ -1487,7 +1487,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             }
         }
         var atks = events.filter(function (e) { return e.type === 'attack'; }).map(function (e) { return ({ ts: e.ts, th: e.ts + Math.max(.5, +e.warn || 2) * bs, kind: e.kind || 'ball', zone: e.zone || 'low', dmg: +e.dmg || .12, res: null }); });
-        run = { i: i, sg: sg, stepDur: stepDur, bars: bars, endT: endT, fileMode: !!abuf, player: (sg.pl && MODCH[sg.pl]) || MODPLAYER || null, master: master, sfx: sfx, startTime: AC.currentTime + .35, nextStep: 0, spd: sg.speed * opts.speed, notes: notes, health: .5, score: 0, combo: 0, maxCombo: 0,
+        var runT0 = AC.currentTime + .35;
+        run = { i: i, sg: sg, stepDur: stepDur, bars: bars, endT: endT, fileMode: !!abuf, player: (sg.pl && MODCH[sg.pl]) || MODPLAYER || null, master: master, sfx: sfx, startTime: runT0, vAt: runT0 + 7 * spb, nextStep: 0, spd: sg.speed * opts.speed, notes: notes, health: .5, score: 0, combo: 0, maxCombo: 0,
             c: [0, 0, 0, 0], miss: 0, ghost: 0, held: [0, 0, 0, 0], flash: [-9, -9, -9, -9], oflash: [-9, -9, -9, -9],
             opp: { lane: -1, t: -9 }, ply: { lane: -1, t: -9, miss: false }, pops: [], st: -.35, timer: null, shakeT: -9, shakeK: 1, bump: -9,
             hurtT: -9, dmg: [], bot: !!((opts.bot && MODCFG.allowBot !== false) || (PREV.on && PREV.bot)), botRel: [0, 0, 0, 0], hi: 0, events: events, ei: 0, segs: segs, zm: 1, zt: 1, rot: 0, spin: null, fl: null, curOpp: sg.opp,
