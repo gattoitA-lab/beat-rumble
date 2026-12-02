@@ -400,6 +400,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         if (!run || !AC)
             return;
         OUT = run.master;
+        if (run.bgv && !run.bgvOn && AC.currentTime >= run.startTime) {
+            run.bgvOn = 1;
+            try {
+                run.bgv.currentTime = 0;
+            }
+            catch (e) { }
+            run.bgv.play().catch(function () { });
+        }
         var hor = AC.currentTime + .2;
         if (!run.fileMode)
             while (run.nextStep < run.bars * 16 && run.startTime + run.nextStep * run.stepDur < hor) {
@@ -430,6 +438,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         if (!r)
             return;
         clearInterval(r.timer);
+        try {
+            if (r.bgv)
+                r.bgv.pause();
+        }
+        catch (e) { }
         try {
             r.master.gain.setTargetAtTime(0, AC.currentTime, .04);
             setTimeout(function () { try {
@@ -1394,6 +1407,17 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             run.cx = null;
         }
         run.pn = run.notes.filter(function (n) { return n.who === 1 && n.kind !== 'm'; }).length;
+        try {
+            if (sg.bgc && sg.bgc.type === 'video') {
+                var bv = getSprite(sg.bgc);
+                if (bv && bv.el) {
+                    run.bgv = bv.el;
+                    run.bgv.pause();
+                    run.bgv.currentTime = 0;
+                }
+            }
+        }
+        catch (e) { }
         if (abuf) {
             var so = AC.createBufferSource();
             so.buffer = abuf;
@@ -2798,7 +2822,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             return null;
         if (e.spec.type === 'video') {
             var v = e.el;
-            if (v.paused)
+            if (v.paused && !(run && run.bgv === v && !run.bgvOn))
                 v.play().catch(function () { });
             if (e.spec.key && e.spec.key.on) {
                 e.cx.clearRect(0, 0, e.cw, e.ch);
