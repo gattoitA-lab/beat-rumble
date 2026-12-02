@@ -5214,7 +5214,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             box.appendChild(sndEditor('Voce: errore', ch.voice.miss, false));
         }
         else {
-            box.appendChild(h('div', { class: 'note', text: 'Quando questo personaggio canta (ogni sua nota). Puoi caricare un file audio o registrare la tua voce: "Cambia tono per ogni freccia" lo rende piu acuto o grave sulle 4 frecce.' }));
+            box.appendChild(h('div', { class: 'note', text: 'Quando questo personaggio canta (ogni sua nota). Puoi caricare un file audio o registrare la tua voce: "Cambia tono per ogni freccia" lo rende piu acuto o grave sulle 4 frecce. Con "Originale del gioco" si sente il suono predefinito, anche se non ce un file salvato.' }));
             box.appendChild(sndEditor('Voce: quando canta', ch.voice.sing, true));
         }
         return box;
@@ -6747,6 +6747,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
         if (def.kind === 'file' && def.vol == null)
             def.vol = .8;
+        var sndState = def.kind === 'default' ? 'Suono originale del gioco' : def.kind === 'synth' ? 'Suono sintetico' : def.kind === 'none' ? 'Silenzio' : (def.src ? 'Audio presente' : 'Nessun audio');
         var card = h('div', { class: 'card' });
         card.appendChild(h('h2', { text: title }));
         card.appendChild(h('div', { class: 'grid' }, fSel('Tipo di suono', def, 'kind', [['default', 'Originale del gioco'], ['synth', 'Voce sintetica'], ['file', 'Mio file audio / registrazione'], ['none', 'Silenzio']], false, renderMG), def.kind === 'synth' ? fSel('Onda', def, 'wave', [['square', 'Quadra'], ['triangle', 'Triangolare'], ['sine', 'Morbida'], ['sawtooth', 'Ruvida']]) : null, def.kind === 'synth' ? fNum('Altezza (nota MIDI)', def, 'pitch', 30, 100, 1) : null, (def.kind === 'synth' || def.kind === 'file') ? fRange('Volume', def, 'vol', .05, 1, .05, function (v) { return Math.round(v * 100) + '%'; }) : null, def.kind === 'file' ? fChk('Cambia tono per ogni freccia', def, 'vary') : null));
@@ -6758,7 +6759,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             recBtn_1.onclick = function () { return recordVoice(def, recBtn_1, setA_1); };
             var capInp_1 = h('input', { type: 'file', accept: 'audio/*', capture: 'microphone', style: 'display:none', onchange: function (e) { var f = e.target.files[0]; e.target.value = ''; if (f)
                     rd_1(f); } });
-            card.appendChild(h('div', { class: 'row' }, recBtn_1, h('span', null, capInp_1, h('button', { class: 'b', type: 'button', onclick: function () { return capInp_1.click(); }, title: 'Apre il registratore del telefono/tablet' }, '🎙 Usa il registratore del dispositivo')), fileBtn('Carica un file audio', 'audio/*', rd_1), def.src && def.kind === 'file' ? h('span', { class: 'note', text: 'Audio presente' }) : h('span', { class: 'note', text: 'Nessun audio' })));
+            card.appendChild(h('div', { class: 'row' }, recBtn_1, h('span', null, capInp_1, h('button', { class: 'b', type: 'button', onclick: function () { return capInp_1.click(); }, title: 'Apre il registratore del telefono/tablet' }, '🎙 Usa il registratore del dispositivo')), fileBtn('Carica un file audio', 'audio/*', rd_1), h('span', { class: 'note', text: sndState })));
         }
         card.appendChild(h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'b pri', type: 'button', onclick: function () { return testSnd(def, isHit); } }, '▶ Prova il suono')));
         return card;
