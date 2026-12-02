@@ -2705,7 +2705,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var SPR = new Map();
     var BGPRESETS = ['aurora', 'ocean', 'matrix', 'sunset', 'rain', 'canyon', 'space', 'volcano', 'warp', 'wheel', 'bubbles', 'grid', 'lanterns', 'graves', 'desert', 'city', 'embers', 'lasers', 'disco', 'forest', 'snow', 'candy', 'stage', 'clouds', 'crystal', 'circuit', 'none'];
     function hexRGB(hex) { hex = hex || '#ffffff'; return [parseInt(hex.slice(1, 3), 16) || 0, parseInt(hex.slice(3, 5), 16) || 0, parseInt(hex.slice(5, 7), 16) || 0]; }
-    function specSig(spec) { var k = spec.key; return spec.src.length + ':' + spec.src.slice(-48) + (k && k.on ? '|' + k.color + '|' + k.tol : ''); }
+    function specSig(spec) { var k = spec.key, s = spec.filekey ? 'f:' + spec.filekey : (spec.src || ''); return s.length + ':' + s.slice(-48) + (k && k.on ? '|' + k.color + '|' + k.tol : ''); }
     function applyKey(d, key) {
         var c = hexRGB(key.color), tol = key.tol == null ? 60 : key.tol, a = d.data;
         for (var i = 0; i < a.length; i += 4) {
@@ -2728,7 +2728,27 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         return c;
     }
     function getSprite(spec) {
-        if (!spec || !spec.src)
+        if (!spec)
+            return null;
+        if (spec.filekey && !MEDIAURL[spec.filekey]) {
+            if (MISSING[spec.filekey])
+                return null;
+            if (!spec._ml) {
+                spec._ml = 1;
+                mediaLoad(spec.filekey).then(function (u) {
+                    spec._ml = 0;
+                    if (u)
+                        spec.src = u;
+                    else if (!MISSING[spec.filekey]) {
+                        MISSING[spec.filekey] = 1;
+                        toast('File non trovato nella memoria del browser');
+                    }
+                });
+            }
+            return null;
+        }
+        var src = specUrl(spec);
+        if (!src)
             return null;
         var k = specSig(spec);
         var e = SPR.get(k);
@@ -2744,7 +2764,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             v_1.loop = true;
             v_1.playsInline = true;
             v_1.preload = 'auto';
-            v_1.src = spec.src;
+            v_1.src = src;
             v_1.addEventListener('loadeddata', function () {
                 e.w = v_1.videoWidth || 100;
                 e.h = v_1.videoHeight || 100;
@@ -2768,7 +2788,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 e.el = (spec.key && spec.key.on) ? keyCanvas(im_1, e.w, e.h, spec.key) : im_1;
                 e.ready = true;
             };
-            im_1.src = spec.src;
+            im_1.src = src;
             e.el = im_1;
         }
         return e;
@@ -3591,8 +3611,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             rej(new Error('no idb'));
             return;
         }
-        var r_1 = indexedDB.open('beatRumbleMods', 1);
-        r_1.onupgradeneeded = function () { return r_1.result.createObjectStore('kv'); };
+        var r_1 = indexedDB.open('beatRumbleMods', 2);
+        r_1.onupgradeneeded = function () {
+            var db = r_1.result;
+            if (!db.objectStoreNames.contains('kv'))
+                db.createObjectStore('kv');
+            if (!db.objectStoreNames.contains('media'))
+                db.createObjectStore('media');
+        };
         r_1.onsuccess = function () { return res(r_1.result); };
         r_1.onerror = function () { return rej(r_1.error); };
     }
@@ -3602,6 +3628,32 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     function idbGet(k) { return idbOpen().then(function (db) { return new Promise(function (res, rej) { var q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = function () { return res(q.result); }; q.onerror = function () { return rej(q.error); }; }); }); }
     function idbSet(k, v) { return idbOpen().then(function (db) { return new Promise(function (res, rej) { var t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = function () { return res(); }; t.onerror = function () { return rej(t.error); }; t.onabort = function () { return rej(t.error); }; }); }); }
     function idbDel(k) { return idbOpen().then(function (db) { return new Promise(function (res, rej) { var t = db.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = function () { return res(); }; t.onerror = function () { return rej(t.error); }; }); }); }
+    /* ---- media pesanti: il file resta nel browser, la mod resta leggera ---- */
+    var MEDIAURL = {}, MISSING = {};
+    function fmtSize(n) {
+        if (!n || n < 0)
+            return '';
+        if (n >= 1073741824)
+            return (n / 1073741824).toFixed(n >= 10737418240 ? 0 : 1) + ' GB';
+        if (n >= 1048576)
+            return (n / 1048576).toFixed(n >= 10485760 ? 0 : 1) + ' MB';
+        if (n >= 1024)
+            return Math.round(n / 1024) + ' KB';
+        return n + ' B';
+    }
+    function newMediaKey() { return 'm' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
+    function idbMediaPut(k, blob) { return idbOpen().then(function (db) { return new Promise(function (res, rej) { var t = db.transaction('media', 'readwrite'); t.objectStore('media').put(blob, k); t.oncomplete = function () { return res(); }; t.onerror = function () { return rej(t.error); }; t.onabort = function () { return rej(t.error); }; }); }); }
+    function idbMediaGet(k) { return idbOpen().then(function (db) { return new Promise(function (res, rej) { var q = db.transaction('media').objectStore('media').get(k); q.onsuccess = function () { return res(q.result); }; q.onerror = function () { return rej(q.error); }; }); }); }
+    function mediaLoad(k) {
+        if (!k)
+            return Promise.resolve('');
+        if (MEDIAURL[k])
+            return Promise.resolve(MEDIAURL[k]);
+        return idbMediaGet(k).then(function (b) { if (!b)
+            return ''; MEDIAURL[k] = URL.createObjectURL(b); return MEDIAURL[k]; }).catch(function () { return ''; });
+    }
+    function specId(spec) { return spec ? (spec.filekey || spec.src || '') : ''; }
+    function specUrl(spec) { return spec ? (spec.filekey ? (MEDIAURL[spec.filekey] || '') : (spec.src || '')) : ''; }
     /* ---- struttura della mod ---- */
     var CHARDEF = function () { return ({ id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 9999), name: 'Nuovo personaggio', sprites: {}, anims: {}, voice: { sing: { kind: 'default' }, hit: { kind: 'default' }, miss: { kind: 'default' } }, scale: 1, ox: 0, oy: 0, height: 300, flip: false, idleAnim: 'bounce', pressAnim: 'shift' }); };
     function songDefaults() {
@@ -3837,58 +3889,65 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     function importMedia(file, cb) {
         if (!file)
             return;
-        var isVid = file.type.indexOf('video') === 0, isImg = file.type.indexOf('image') === 0;
+        var mime = file.type || '', isVid = mime.indexOf('video') === 0, isImg = mime.indexOf('image') === 0;
         if (!isVid && !isImg) {
             toast('Formato non supportato: usa PNG, JPG, WEBP, GIF oppure MP4/WEBM');
             return;
         }
-        if (file.size > 60 * 1024 * 1024) {
-            toast('File troppo grande (massimo 60 MB)');
-            return;
-        }
-        var fr = new FileReader();
-        fr.onerror = function () { return toast('Impossibile leggere il file'); };
-        fr.onload = function () {
-            var url = fr.result;
-            var finish = function (src, type, an) {
-                var spec = { src: src, type: type, key: { on: !an.hasAlpha && an.uniform, color: an.corner, tol: 60 }, hasAlpha: an.hasAlpha };
-                toast(an.hasAlpha ? 'Sfondo trasparente rilevato: va bene cosi.' : (an.uniform ? 'Sfondo pieno rilevato (' + an.corner + '): l\'ho tolto in automatico, puoi regolarlo.' : 'Lo sfondo non e trasparente ne uniforme: attiva "Rimuovi sfondo" se ti serve.'));
-                cb(spec);
-            };
-            if (isImg) {
-                var im_2 = new Image();
-                im_2.onload = function () {
-                    var src = url;
-                    var w = im_2.naturalWidth, hh = im_2.naturalHeight;
-                    if (Math.max(w, hh) > 1024) {
-                        var s = 1024 / Math.max(w, hh), c = document.createElement('canvas');
-                        c.width = Math.round(w * s);
-                        c.height = Math.round(hh * s);
-                        c.getContext('2d').drawImage(im_2, 0, 0, c.width, c.height);
-                        src = c.toDataURL(/png|gif|webp/.test(file.type) ? 'image/png' : 'image/jpeg', .92);
-                    }
-                    finish(src, 'image', analyzeMedia(im_2, w, hh));
-                };
-                im_2.onerror = function () { return toast('Immagine non leggibile'); };
-                im_2.src = url;
-            }
-            else {
-                var v_2 = document.createElement('video');
-                v_2.muted = true;
-                v_2.preload = 'auto';
-                v_2.playsInline = true;
-                var done_1 = false;
-                v_2.onloadeddata = function () { try {
-                    v_2.currentTime = Math.min(.1, (v_2.duration || 1) / 2);
+        var url = URL.createObjectURL(file);
+        var finish = function (an, blob) {
+            var fk = newMediaKey();
+            var spec = { src: '', type: isVid ? 'video' : 'image', filekey: fk, name: file.name || '', size: file.size || 0,
+                key: { on: !an.hasAlpha && an.uniform, color: an.corner, tol: 60 }, hasAlpha: an.hasAlpha };
+            var use = function (u) { spec.src = u; MEDIAURL[fk] = u; cb(spec); };
+            idbMediaPut(fk, blob || file).then(function () {
+                try {
+                    URL.revokeObjectURL(url);
                 }
-                catch (e) { } };
-                v_2.onseeked = function () { if (done_1)
-                    return; done_1 = true; finish(url, 'video', analyzeMedia(v_2, v_2.videoWidth, v_2.videoHeight)); };
-                v_2.onerror = function () { return toast('Video non leggibile (usa MP4 H.264 o WEBM)'); };
-                v_2.src = url;
-            }
+                catch (e) { }
+                use(URL.createObjectURL(blob || file));
+                toast(an.hasAlpha ? 'Sfondo trasparente rilevato: va bene cosi.' : (an.uniform ? 'Sfondo pieno rilevato (' + an.corner + '): l\'ho tolto in automatico, puoi regolarlo.' : 'Lo sfondo non e trasparente ne uniforme: attiva "Rimuovi sfondo" se ti serve.'));
+            }).catch(function () {
+                use(url);
+                toast('Memoria del browser piena: il file si vede ora ma non resta dopo il ricaricamento.');
+            });
         };
-        fr.readAsDataURL(file);
+        if (isImg) {
+            var im_2 = new Image();
+            im_2.onload = function () {
+                var w = im_2.naturalWidth || 1, hh = im_2.naturalHeight || 1, an = analyzeMedia(im_2, w, hh);
+                if (Math.max(w, hh) <= 1024) {
+                    finish(an, file);
+                    return;
+                }
+                var s = 1024 / Math.max(w, hh), c = document.createElement('canvas');
+                c.width = Math.round(w * s);
+                c.height = Math.round(hh * s);
+                c.getContext('2d').drawImage(im_2, 0, 0, c.width, c.height);
+                var keep = function (b) { finish(an, b || file); };
+                if (c.toBlob)
+                    c.toBlob(function (b) { keep(b); }, /png|gif|webp/i.test(mime) ? 'image/png' : 'image/jpeg', .92);
+                else
+                    keep(null);
+            };
+            im_2.onerror = function () { return toast('Immagine non leggibile'); };
+            im_2.src = url;
+        }
+        else {
+            var v_2 = document.createElement('video');
+            v_2.muted = true;
+            v_2.preload = 'auto';
+            v_2.playsInline = true;
+            var done_1 = false;
+            v_2.onloadeddata = function () { try {
+                v_2.currentTime = Math.min(.1, (v_2.duration || 1) / 2);
+            }
+            catch (e) { } };
+            v_2.onseeked = function () { if (done_1)
+                return; done_1 = true; finish(analyzeMedia(v_2, v_2.videoWidth || 1, v_2.videoHeight || 1), file); };
+            v_2.onerror = function () { return toast('Video non leggibile (usa MP4 H.264 o WEBM)'); };
+            v_2.src = url;
+        }
     }
     function thumb(get, size) {
         var cvt = h('canvas', { class: 'th', width: size || 96, height: size || 96 });
@@ -3919,14 +3978,31 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var row = h('div', { class: 'row' });
         row.appendChild(fileBtn('Carica', opt.accept || 'image/*,video/*', function (f) { return importMedia(f, function (s) { set(s); touch(); renderMG(); }); }));
         if (opt.paint !== false)
-            row.appendChild(h('button', { class: 'b', type: 'button', onclick: function () { return openPaint(function (s) { set(s); touch(); renderMG(); }, spec, opt.paintSize); } }, (spec && spec.src && (spec.paintOf === spec.src || spec.hasAlpha)) ? 'Modifica disegno' : 'Disegna'));
+            row.appendChild(h('button', { class: 'b', type: 'button', onclick: function () { return openPaint(function (s) { set(s); touch(); renderMG(); }, spec, opt.paintSize); } }, (spec && spec.src && (spec.paintOf === specId(spec) || spec.hasAlpha)) ? 'Modifica disegno' : 'Disegna'));
         if (spec && spec.src)
-            row.appendChild(h('button', { class: 'b x', type: 'button', onclick: function () { clear(); touch(); renderMG(); } }, 'Togli'));
+            row.appendChild(h('button', { class: 'b x', type: 'button', onclick: function () {
+                clear();
+                if (spec) {
+                    delete spec.src;
+                    delete spec.filekey;
+                    delete spec.paintSrc;
+                    delete spec.paintOf;
+                    delete spec.name;
+                    delete spec.size;
+                }
+                touch();
+                renderMG();
+            } }, 'Togli'));
         box.appendChild(row);
         if (spec && spec.src) {
             if (!spec.key)
                 spec.key = { on: false, color: '#ffffff', tol: 60 };
-            box.appendChild(h('div', { class: 'note', text: spec.type === 'video' ? 'Video' : 'Immagine' }));
+            var minfo = spec.type === 'video' ? 'Video' : 'Immagine';
+            if (spec.name)
+                minfo += ' - ' + spec.name;
+            if (spec.size)
+                minfo += ' - ' + fmtSize(spec.size);
+            box.appendChild(h('div', { class: 'note', text: minfo }));
             box.appendChild(fChk('Rimuovi sfondo', spec.key, 'on'));
             box.appendChild(fColor('Colore dello sfondo da togliere', spec.key, 'color'));
             box.appendChild(fRange('Tolleranza', spec.key, 'tol', 5, 160, 1));
@@ -4030,11 +4106,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var x = cvp.getContext('2d', { willReadFrequently: true });
         var tool = 'pen', prevTool = 'pen', color = PCOL, size = 12, drawing = false, last = null, penSeen = 0, pw = 1, shapeKind = 'rect', shapeFill = false, shapeSq = false, sdown = null;
         var undo = [], redo = [];
-        if (spec && spec.src && spec.type !== 'video') {
+        if (spec && spec.type !== 'video' && specUrl(spec)) {
             var im_3 = new Image();
             im_3.onload = function () {
                 x.clearRect(0, 0, PW, PH);
-                if (spec.paintSrc && spec.paintOf === spec.src)
+                if (spec.paintSrc && spec.paintOf === specId(spec))
                     x.drawImage(im_3, 0, 0, PW, PH);
                 else if (FULL)
                     x.drawImage(im_3, 0, 0, PW, PH);
@@ -4043,7 +4119,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     x.drawImage(im_3, (PW - im_3.width * k) / 2, (PH - im_3.height * k) / 2, im_3.width * k, im_3.height * k);
                 }
             };
-            im_3.src = (spec.paintSrc && spec.paintOf === spec.src) ? spec.paintSrc : spec.src;
+            im_3.src = (spec.paintSrc && spec.paintOf === specId(spec)) ? spec.paintSrc : specUrl(spec);
         }
         var snap = function () { undo.push(x.getImageData(0, 0, PW, PH)); if (undo.length > 30)
             undo.shift(); redo.length = 0; };
@@ -4511,7 +4587,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var use = function () {
             if (FULL) {
                 var out_1 = cvp.toDataURL('image/png');
-                cb({ src: out_1, type: 'image', key: { on: false, color: '#ffffff', tol: 60 }, hasAlpha: true, paintOf: out_1 });
+                cb({ src: out_1, type: 'image', key: { on: false, color: '#ffffff', tol: 60 }, hasAlpha: true, paintOf: out_1, filekey: null, name: '', size: 0 });
                 close();
                 toast('Disegno applicato!');
                 return;
@@ -4543,7 +4619,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             c.height = y1 - y0 + 1;
             c.getContext('2d').drawImage(cvp, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
             var out = c.toDataURL('image/png');
-            cb({ src: out, type: 'image', key: { on: false, color: '#ffffff', tol: 60 }, hasAlpha: true, paintSrc: cvp.toDataURL('image/png'), paintOf: out });
+            cb({ src: out, type: 'image', key: { on: false, color: '#ffffff', tol: 60 }, hasAlpha: true, paintSrc: cvp.toDataURL('image/png'), paintOf: out, filekey: null, name: '', size: 0 });
             close();
             toast('Disegno applicato!');
         };
