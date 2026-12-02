@@ -3607,7 +3607,13 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             }
         }
         var hgt = ch.height || 300, sc = ch.scale || 1;
-        if (useProc) {
+        if (ch.pix && !hasImg) {
+            var ps = hgt / 220 * sc;
+            g.scale(ps, ps);
+            var isP = run && run.player === ch;
+            pixel(P, bob, st, isP ? run.health : 1, isP ? run.combo : 0);
+        }
+        else if (useProc) {
             var s2 = hgt / 250 * sc;
             g.scale(s2, s2);
             drawProc(ch.proc, P, ia === 'bounce' ? 0 : bob, pulse, st);
@@ -3825,7 +3831,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     function specId(spec) { return spec ? (spec.filekey || spec.src || '') : ''; }
     function specUrl(spec) { return spec ? (spec.filekey ? (MEDIAURL[spec.filekey] || '') : (spec.src || '')) : ''; }
     /* ---- struttura della mod ---- */
-    var CHARDEF = function () { return ({ id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 9999), name: 'Nuovo personaggio', sprites: {}, anims: {}, voice: { sing: { kind: 'default' }, hit: { kind: 'default' }, miss: { kind: 'default' } }, scale: 1, ox: 0, oy: 0, height: 300, flip: false, idleAnim: 'bounce', pressAnim: 'shift' }); };
+    var CHARDEF = function () { return ({ id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 9999), name: 'Nuovo personaggio', sprites: {}, anims: {}, voice: { sing: { kind: 'default' }, hit: { kind: 'default' }, miss: { kind: 'default' } }, scale: 1, ox: 0, oy: 0, height: 300, flip: false, idleAnim: 'bounce', pressAnim: 'shift', pix: false }); };
     function songDefaults() {
         return { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 99999), name: 'Nuova canzone', opp: 'lumi', pl: '', film: [], cd: 4, mWhen: 'auto', vWhen: 'via', bpm: 120, root: 57, prog: 0, kick: 1, p8: .6, p16: .1, pj: .05, mut: .15, cycles: 6, speed: 440, pen: .055, arp: true, seed: Math.floor(Math.random() * 99999), zoom: 1,
             bg: { kind: 'preset', preset: 'aurora', c1: '#10063a', c2: '#ff4fa3', src: '', type: 'image', key: { on: false, color: '#ffffff', tol: 60 }, anim: 'none' }, dialogue: [], events: [], objects: [], floor: true, chartOn: true, chart: [], endBeat: 0, audioMode: 'synth', audio: { src: '', name: '', vol: .9, start: 0 }, music: null, ph: 0, pheal: 0, pmine: 0, heal: .1, hitTone: false, oppTone: false, advO: 0, advP: 0, advT: .35, floorKind: 'neon', floorAnim: 'none', floorC1: '', floorC2: '', floorY: 440, floorImg: null };
@@ -4891,6 +4897,19 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         });
         return cvp;
     }
+    function dupPix() {
+        var c = CHARDEF();
+        c.name = 'Player 1 (copia)';
+        c.pix = true;
+        c.height = 220;
+        c.idleAnim = 'none';
+        c.pressAnim = 'none';
+        MG.mod.chars.push(c);
+        MG.ci = MG.mod.chars.length - 1;
+        touch();
+        renderMG();
+        toast('Player 1 duplicato nei personaggi');
+    }
     function renderCharsTab() {
         var m = MG.mod, box = h('div', { class: 'cols' }), list = h('div', { class: 'list' });
         if (MG.ci >= m.chars.length)
@@ -4907,6 +4926,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 ed.appendChild(h('div', { class: 'note', text: 'Stai usando il Player 1 originale. Personalizzalo per usare i tuoi disegni, immagini o video.' }));
                 ed.appendChild(h('button', { class: 'b pri', type: 'button', onclick: function () { m.player = Object.assign(CHARDEF(), { id: 'player', name: 'Giocatore 1' }); touch(); renderMG(); } }, 'Personalizza il Player 1'));
                 ed.appendChild(h('button', { class: 'b', type: 'button', style: 'margin-left:8px', onclick: function () { m.player = Object.assign(CHARDEF(), { id: 'player', name: 'Giocatore 1', proc: PROCDEF() }); touch(); renderMG(); } }, 'Player 1 con il costruttore'));
+                ed.appendChild(h('div', { class: 'note', style: 'margin-top:10px', text: 'Puoi anche duplicare il Player 1 originale come personaggio della mod: lo usi come avversario o come player di una canzone, e lo modifichi come gli altri personaggi.' }));
+                ed.appendChild(h('button', { class: 'b', type: 'button', onclick: dupPix }, 'Duplica il Player 1 nei personaggi'));
             }
             else {
                 ed.appendChild(charEditor(m.player, true));
@@ -4989,7 +5010,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var box = h('div');
         box.appendChild(h('h2', { text: isPlayer ? 'Player 1 personalizzato' : 'Personaggio' }));
         box.appendChild(h('div', { class: 'row' }, charPreview(function () { return ch; }), h('div', { style: 'flex:1;min-width:220px' }, h('div', { class: 'grid' }, fText('Nome', ch, 'name'), fRange('Altezza (px)', ch, 'height', 100, 460, 5), fRange('Scala', ch, 'scale', .3, 2.5, .05, function (v) { return Number(v).toFixed(2); }), fRange('Sposta X', ch, 'ox', -200, 200, 2), fRange('Sposta Y', ch, 'oy', -120, 120, 2), fSel('Animazione a riposo', ch, 'idleAnim', [['bounce', 'Rimbalzo a tempo'], ['float', 'Fluttua'], ['sway', 'Dondola'], ['breathe', 'Respira'], ['wobble', 'Gelatina'], ['hop', 'Saltelli'], ['dance', 'Balla'], ['glitch', 'Glitch'], ['heartbeat', 'Battito'], ['none', 'Nessuna']]), fSel('Animazione quando preme una nota', ch, 'pressAnim', [['shift', 'Si sposta nella direzione'], ['bounce', 'Salta'], ['squash', 'Schiaccia'], ['spin', 'Inclina'], ['shake', 'Trema'], ['zoom', 'Ingrandisce'], ['punch', 'Pugno'], ['flip', 'Giravolta'], ['stretch', 'Allunga'], ['wave', 'Ondeggia'], ['jelly', 'Gelatina'], ['none', 'Nessuna']])), fChk('Specchia (flip orizzontale)', ch, 'flip'))));
-        if (ch.proc) {
+        if (ch.pix) {
+            box.appendChild(h('h2', { text: 'Copia del Player 1 originale' }));
+            box.appendChild(h('div', { class: 'note', text: 'Questo personaggio usa il disegno e le animazioni del Player 1 originale. Puoi cambiarne nome, altezza, scala e animazione; se carichi un\'immagine qui sotto, quella sostituisce il disegno originale.' }));
+            box.appendChild(h('div', { class: 'row' }, h('button', { class: 'b x', type: 'button', onclick: function () { delete ch.pix; touch(); renderMG(); } }, 'Rendilo un personaggio normale (vuoto)')));
+        }
+        else if (ch.proc) {
             box.appendChild(h('h2', { text: 'Costruttore di personaggio' }));
             box.appendChild(h('div', { class: 'grid' }, fSel('Corpo', ch.proc, 'style', PSTYLES), fSel('Occhi', ch.proc, 'eyes', PEYES), fSel('Bocca', ch.proc, 'mouth', PMOUTHS), fSel('Accessorio', ch.proc, 'acc', PACCS), fColor('Colore principale', ch.proc, 'c1'), fColor('Colore dettagli', ch.proc, 'c2'), fColor('Colore chiaro', ch.proc, 'c3')));
             box.appendChild(h('div', { class: 'row' }, h('button', { class: 'b', type: 'button', onclick: function () { mixProc(ch.proc); touch(); renderMG(); } }, 'Cambia le parti a caso'), h('button', { class: 'b x', type: 'button', onclick: function () { delete ch.proc; touch(); renderMG(); } }, 'Non usare il costruttore')));
@@ -5008,7 +5034,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         box.appendChild(animEditor(ch));
         box.appendChild(voiceEditor(ch, isPlayer));
         if (isPlayer)
-            box.appendChild(h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'b x', type: 'button', onclick: function () { MG.mod.player = null; touch(); renderMG(); } }, 'Torna al Player 1 originale')));
+            box.appendChild(h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'b', type: 'button', onclick: function () { var c = JSON.parse(JSON.stringify(ch)); c.id = CHARDEF().id; c.name += ' (copia)'; MG.mod.chars.push(c); MG.ci = MG.mod.chars.length - 1; touch(); renderMG(); toast('Player 1 duplicato nei personaggi'); } }, 'Duplica'), h('button', { class: 'b x', type: 'button', onclick: function () { MG.mod.player = null; touch(); renderMG(); } }, 'Torna al Player 1 originale')));
         else
             box.appendChild(h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'b', type: 'button', onclick: function () { var c = JSON.parse(JSON.stringify(ch)); c.id = CHARDEF().id; c.name += ' (copia)'; MG.mod.chars.push(c); MG.ci = MG.mod.chars.length - 1; touch(); renderMG(); } }, 'Duplica'), h('button', { class: 'b x', type: 'button', onclick: function () { var id = 'mod:' + ch.id; MG.mod.songs.forEach(function (s) { if (s.opp === id)
                     s.opp = 'lumi'; (s.events || []).forEach(function (e) { if (e.char === id)
