@@ -441,6 +441,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         try {
             if (r.bgv)
                 r.bgv.pause();
+            if (r.filmFx && r.filmFx.vid)
+                r.filmFx.vid.pause();
         }
         catch (e) { }
         try {
@@ -1276,7 +1278,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         return buildChart(sg, sg.seed != null ? sg.seed : 1234 + i * 77, stepDur);
     }
     /* ================= STATO ================= */
-    var state = 'title', mode = 'week', run = null, songIdx = 0, tot = null, ptr = {}, dlg = null;
+    var state = 'title', mode = 'week', run = null, songIdx = 0, tot = null, ptr = {}, dlg = null, FILM = null;
     var selMain = 0, selFree = 0, selOpt = 0, lastState = '', enterT = 0, hits = [];
     var t0 = performance.now();
     var clock = function () { return (performance.now() - t0) / 1000; };
@@ -1289,12 +1291,105 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             run = null;
         }
         var sg = SONGS[i];
+        if (sg.film && sg.film.length && (!skipDlg || PREV.on)) {
+            FILM = { i: i, sg: sg, idx: -1, t0: clock(), dur: 0, vid: null, skipDlg: !!skipDlg };
+            state = 'film';
+            filmNext();
+            return;
+        }
+        afterFilm(i, skipDlg, sg);
+    }
+    function afterFilm(i, skipDlg, sg) {
         if (!skipDlg && sg.dialogue && sg.dialogue.length) {
             dlg = { i: i, idx: 0, t0: clock(), sg: sg };
             state = 'dialogue';
             return;
         }
         beginRun(i);
+    }
+    function filmNext() {
+        if (!FILM)
+            return;
+        if (FILM.vid) {
+            try {
+                FILM.vid.pause();
+            }
+            catch (e) { }
+            FILM.vid = null;
+        }
+        FILM.idx++;
+        while (FILM.idx < FILM.sg.film.length && !(FILM.sg.film[FILM.idx].img && FILM.sg.film[FILM.idx].img.src))
+            FILM.idx++;
+        if (FILM.idx >= FILM.sg.film.length) {
+            finishFilm();
+            return;
+        }
+        var it = FILM.sg.film[FILM.idx];
+        var e = getSprite(it.img);
+        FILM.vid = e && e.spec.type === 'video' ? e.el : null;
+        if (FILM.vid) {
+            try {
+                FILM.vid.currentTime = 0;
+                FILM.vid.play().catch(function () { });
+            }
+            catch (x) { }
+        }
+        FILM.t0 = clock();
+        FILM.dur = Math.max(.5, +it.sec || 3);
+    }
+    function filmTick() {
+        if (!FILM)
+            return;
+        if (clock() - FILM.t0 >= FILM.dur)
+            filmNext();
+    }
+    function finishFilm() {
+        if (!FILM)
+            return;
+        if (FILM.vid) {
+            try {
+                FILM.vid.pause();
+            }
+            catch (e) { }
+        }
+        var i = FILM.i, sg = FILM.sg, skip = FILM.skipDlg;
+        FILM = null;
+        dlg = null;
+        afterFilm(i, skip, sg);
+    }
+    function drawFilm(t) {
+        g.fillStyle = '#000';
+        g.fillRect(0, 0, W, H);
+        var it = FILM.sg.film[FILM.idx];
+        var spec = it && it.img;
+        var e = spec ? getSprite(spec) : null;
+        var src = e ? spriteSource(e) : null;
+        var el = clock() - FILM.t0;
+        var a = Math.max(0, Math.min(1, el / .35)) * Math.max(0, Math.min(1, (FILM.dur - el) / .35));
+        if (src && e && e.w) {
+            var s = Math.max(W / e.w, H / e.h);
+            g.save();
+            g.globalAlpha = a;
+            g.translate(W / 2, H / 2);
+            g.scale(s, s);
+            g.drawImage(src, -e.w / 2, -e.h / 2, e.w, e.h);
+            g.restore();
+        }
+        else {
+            txt('Carico il filmato...', W / 2, H / 2, 24, '#cfc6ff', 'center', false);
+        }
+        g.save();
+        g.fillStyle = 'rgba(0,0,0,.5)';
+        rr(W - 196, 16, 174, 44, 12);
+        g.strokeStyle = 'rgba(255,255,255,.55)';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.roundRect(W - 196, 16, 174, 44, 12);
+        g.stroke();
+        g.restore();
+        txt('SALTA \u25b6\u25b6', W - 109, 45, 20, '#fff', 'center', true);
+        txt('Tocca, INVIO o ESC per saltare', W - 109, 74, 12, '#cfc6ff', 'center', false);
+        txt((FILM.idx + 1) + ' / ' + FILM.sg.film.length, 26, 30, 14, '#cfc6ff', 'left', false);
     }
     var DECP = new Map();
     function decodeAudio(src) {
@@ -1392,7 +1487,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             }
         }
         var atks = events.filter(function (e) { return e.type === 'attack'; }).map(function (e) { return ({ ts: e.ts, th: e.ts + Math.max(.5, +e.warn || 2) * bs, kind: e.kind || 'ball', zone: e.zone || 'low', dmg: +e.dmg || .12, res: null }); });
-        run = { i: i, sg: sg, stepDur: stepDur, bars: bars, endT: endT, fileMode: !!abuf, master: master, sfx: sfx, startTime: AC.currentTime + .35, nextStep: 0, spd: sg.speed * opts.speed, notes: notes, health: .5, score: 0, combo: 0, maxCombo: 0,
+        run = { i: i, sg: sg, stepDur: stepDur, bars: bars, endT: endT, fileMode: !!abuf, player: (sg.pl && MODCH[sg.pl]) || MODPLAYER || null, master: master, sfx: sfx, startTime: AC.currentTime + .35, nextStep: 0, spd: sg.speed * opts.speed, notes: notes, health: .5, score: 0, combo: 0, maxCombo: 0,
             c: [0, 0, 0, 0], miss: 0, ghost: 0, held: [0, 0, 0, 0], flash: [-9, -9, -9, -9], oflash: [-9, -9, -9, -9],
             opp: { lane: -1, t: -9 }, ply: { lane: -1, t: -9, miss: false }, pops: [], st: -.35, timer: null, shakeT: -9, shakeK: 1, bump: -9,
             hurtT: -9, dmg: [], bot: !!((opts.bot && MODCFG.allowBot !== false) || (PREV.on && PREV.bot)), botRel: [0, 0, 0, 0], hi: 0, events: events, ei: 0, segs: segs, zm: 1, zt: 1, rot: 0, spin: null, fl: null, curOpp: sg.opp,
@@ -1432,7 +1527,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             sndBuf(SND.hit.src);
         if (SND.miss.kind === 'file' && SND.miss.src)
             sndBuf(SND.miss.src);
-        [MODPLAYER].concat(Object.values(MODCH)).forEach(function (c) { if (c && c.voice)
+        [run.player].concat(Object.values(MODCH)).forEach(function (c) { if (c && c.voice)
             Object.values(c.voice).forEach(function (v) { if (v && v.kind === 'file' && v.src)
                 sndBuf(v.src); }); });
         run.timer = setInterval(pump, 25);
@@ -1470,6 +1565,13 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             killRun(run);
         run = null;
         dlg = null;
+        if (FILM && FILM.vid) {
+            try {
+                FILM.vid.pause();
+            }
+            catch (e) { }
+        }
+        FILM = null;
         state = mode === 'week' ? 'main' : 'free';
         if (AC) {
             if (AC.state !== 'running')
@@ -1574,7 +1676,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var PREV = { on: false, bot: false, tk: 0 };
     function pop(t, c, st) { run.pops.push({ txt: t, c: c, t: st }); if (run.pops.length > 4)
         run.pops.shift(); }
-    function playerVoice(k) { var v = MODPLAYER && MODPLAYER.voice && MODPLAYER.voice[k]; return v && v.kind && v.kind !== 'default' ? v : null; }
+    function playerVoice(k) { var p = (run && run.player) || MODPLAYER, v = p && p.voice && p.voice[k]; return v && v.kind && v.kind !== 'default' ? v : null; }
     function oppVoiceDef() { var o = run && run.curOpp; if (!o || o.indexOf('mod:') !== 0)
         return null; var c = MODCH[o.slice(4)], v = c && c.voice && c.voice.sing; return v && v.kind && v.kind !== 'default' ? v : null; }
     function sfxMiss(l, dflt) { OUT = run.sfx; if (!playCustom(playerVoice('miss') || SND.miss, l))
@@ -1819,6 +1921,21 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 }
                 break;
             }
+            case 'notes':
+                run.nfx = { kind: e.anim || 'wave', who: e.who || 'both', amp: e.amp == null ? 1 : +e.amp, until: st + Math.max(.5, +e.dur || 8) * bs };
+                break;
+            case 'film': {
+                var fv = (e.img && e.img.src) ? getSprite(e.img) : null;
+                run.filmFx = { spec: e.img, t0: st, until: st + Math.max(1, +e.dur || 8) * bs, vid: (fv && fv.spec.type === 'video') ? fv.el : null };
+                if (run.filmFx.vid) {
+                    try {
+                        run.filmFx.vid.currentTime = 0;
+                        run.filmFx.vid.play().catch(function () { });
+                    }
+                    catch (x) { }
+                }
+                break;
+            }
         }
     }
     function resolveAttacks(st) {
@@ -1863,6 +1980,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function update() {
         var e_24, _a;
+        if (state === 'film') {
+            filmTick();
+            return;
+        }
         if (state !== 'playing')
             return;
         var st = AC.currentTime - run.startTime;
@@ -2125,6 +2246,13 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             return;
         if (PREV.on && e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || ''))
             return;
+        if (state === 'film') {
+            if (c === 'Enter' || c === 'Space' || c === 'Escape' || c === 'Backspace') {
+                e.preventDefault();
+                finishFilm();
+            }
+            return;
+        }
         if (state === 'dialogue') {
             if (c === 'Enter' || c === 'Space') {
                 e.preventDefault();
@@ -2216,6 +2344,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         e.preventDefault();
         if (state === 'mods')
             return;
+        if (state === 'film') {
+            unlock();
+            finishFilm();
+            return;
+        }
         if (state === 'dialogue') {
             unlock();
             dlgNext();
@@ -2249,6 +2382,16 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             return;
         }
         if (state === 'playing') {
+            if (run && run.filmFx && p.x > 780 && p.y < 74) {
+                if (run.filmFx.vid) {
+                    try {
+                        run.filmFx.vid.pause();
+                    }
+                    catch (e2) { }
+                }
+                run.filmFx = null;
+                return;
+            }
             if (p.x > 880 && p.y < 56) {
                 pauseGame();
                 return;
@@ -3681,7 +3824,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     /* ---- struttura della mod ---- */
     var CHARDEF = function () { return ({ id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 9999), name: 'Nuovo personaggio', sprites: {}, anims: {}, voice: { sing: { kind: 'default' }, hit: { kind: 'default' }, miss: { kind: 'default' } }, scale: 1, ox: 0, oy: 0, height: 300, flip: false, idleAnim: 'bounce', pressAnim: 'shift' }); };
     function songDefaults() {
-        return { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 99999), name: 'Nuova canzone', opp: 'lumi', bpm: 120, root: 57, prog: 0, kick: 1, p8: .6, p16: .1, pj: .05, mut: .15, cycles: 6, speed: 440, pen: .055, arp: true, seed: Math.floor(Math.random() * 99999), zoom: 1,
+        return { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 99999), name: 'Nuova canzone', opp: 'lumi', pl: '', film: [], bpm: 120, root: 57, prog: 0, kick: 1, p8: .6, p16: .1, pj: .05, mut: .15, cycles: 6, speed: 440, pen: .055, arp: true, seed: Math.floor(Math.random() * 99999), zoom: 1,
             bg: { kind: 'preset', preset: 'aurora', c1: '#10063a', c2: '#ff4fa3', src: '', type: 'image', key: { on: false, color: '#ffffff', tol: 60 }, anim: 'none' }, dialogue: [], events: [], objects: [], floor: true, chartOn: true, chart: [], endBeat: 0, audioMode: 'synth', audio: { src: '', name: '', vol: .9, start: 0 }, music: null, ph: 0, pheal: 0, pmine: 0, heal: .1, hitTone: false, oppTone: false, advO: 0, advP: 0, advT: .35, floorKind: 'neon', floorAnim: 'none', floorC1: '', floorC2: '', floorY: 440, floorImg: null };
     }
     function normMod(m) {
@@ -3710,6 +3853,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             var d = songDefaults();
             var r = Object.assign(d, s);
             r.bg = Object.assign(d.bg, s.bg || {});
+            r.film = Array.isArray(r.film) ? r.film : [];
+            r.pl = r.pl || '';
             r.dialogue = r.dialogue || [];
             r.events = r.events || [];
             r.objects = r.objects || [];
@@ -3746,7 +3891,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var bg = s.bg || {};
         var opp = (s.opp && s.opp.indexOf('mod:') === 0 && !(m.chars || []).some(function (x) { return 'mod:' + x.id === s.opp; })) ? 'lumi' : (s.opp || 'lumi');
         var diff = Math.max(1, Math.min(9, Math.round((s.bpm - 70) / 17 + s.p8 * 3 + s.p16 * 3)));
-        return { name: s.name || ('Canzone ' + (i + 1)), opp: opp, oppName: oppNameOf(opp, m), diff: diff, k: 0, mod: true,
+        return { name: s.name || ('Canzone ' + (i + 1)), opp: opp, oppName: oppNameOf(opp, m), diff: diff, k: 0, mod: true, pl: s.pl || '', film: Array.isArray(s.film) ? s.film : [],
             bpm: s.bpm, root: s.root, prog: PROGS[(s.prog | 0) % PROGS.length], kick: KICKS[(s.kick | 0) % KICKS.length],
             p8: s.p8, p16: s.p16, pj: s.pj, mut: s.mut, cycles: Math.max(3, Math.min(2000, Math.max(s.cycles | 0, Math.ceil(((s.chart || []).reduce(function (q, c) { return Math.max(q, (c.b || 0) + (c.len || 0)); }, 0) + 12) / 16)))), speed: s.speed, pen: s.pen, arp: s.arp ? 1 : 0, seed: s.seed | 0,
             bg: [bg.c1 || '#10063a', bg.c2 || '#ff4fa3'], deco: bg.kind === 'preset' ? (bg.preset || 'none') : 'none', bgc: (bg.kind === 'image' || bg.kind === 'video') && bg.src ? bg : null,
@@ -4906,8 +5051,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var m = MG.mod, box = h('div');
         box.appendChild(h('div', { class: 'row' }, h('button', { class: 'b pri', type: 'button', onclick: function () { return startPreview(false); } }, '▶ Prova questa canzone'), h('button', { class: 'b', type: 'button', onclick: function () { var c = JSON.parse(JSON.stringify(s)); c.name += ' (copia)'; c.seed = Math.floor(Math.random() * 99999); c.id = 's' + Date.now().toString(36) + Math.floor(Math.random() * 99999); m.songs.splice(MG.si + 1, 0, c); MG.si++; touch(); renderMG(); } }, 'Duplica'), h('button', { class: 'b x', type: 'button', onclick: function () { m.songs.splice(MG.si, 1); MG.si = Math.max(0, MG.si - 1); touch(); renderMG(); } }, 'Elimina canzone')));
         box.appendChild(h('h2', { text: 'Musica e avversario' }));
-        box.appendChild(h('div', { class: 'grid' }, fText('Nome canzone', s, 'name'), fSel('Avversario', s, 'opp', oppOptions()), fNum('BPM (velocita musica)', s, 'bpm', 60, 240, 1), fSel('Tonalita', s, 'root', ROOTS, true), fSel('Progressione di accordi', s, 'prog', PROGS.map(function (p, i) { return [i, 'Progressione ' + (i + 1)]; }), true), fSel('Batteria', s, 'kick', KICKS.map(function (k, i) { return [i, 'Ritmo ' + (i + 1) + (i < 2 ? ' (calmo)' : i < 4 ? ' (medio)' : ' (intenso)')]; }), true)));
+        box.appendChild(h('div', { class: 'grid' }, fText('Nome canzone', s, 'name'), fSel('Avversario', s, 'opp', oppOptions()), fSel('Player per questa canzone', s, 'pl', [['', 'Player della mod (predefinito)']].concat(m.chars.map(function (c) { return [c.id, c.name]; }))), fNum('BPM (velocita musica)', s, 'bpm', 60, 240, 1), fSel('Tonalita', s, 'root', ROOTS, true), fSel('Progressione di accordi', s, 'prog', PROGS.map(function (p, i) { return [i, 'Progressione ' + (i + 1)]; }), true), fSel('Batteria', s, 'kick', KICKS.map(function (k, i) { return [i, 'Ritmo ' + (i + 1) + (i < 2 ? ' (calmo)' : i < 4 ? ' (medio)' : ' (intenso)')]; }), true)));
         box.appendChild(fChk('Arpeggio sintetico (musica piu ricca)', s, 'arp'));
+        box.appendChild(h('div', { class: 'note', text: 'Il player puo essere diverso per ogni canzone: crea il personaggio nella scheda Personaggi e sceglilo in "Player per questa canzone": suoneranno lui e la sua voce al posto del player della mod.' }));
         box.appendChild(h('h2', { text: 'Musica' }));
         box.appendChild(h('div', { class: 'grid' }, fSel('Come crei la musica', s, 'audioMode', [['synth', 'Generata dal gioco (accordi, ritmo, arpeggio)'], ['maker', 'Compositore: scrivi tu ritmo e melodia'], ['file', 'Il mio file audio (MP3, WAV, OGG)']], false, function () { stopAudioPreview(); stopMaker(); renderMG(); })));
         if (s.audioMode === 'file')
@@ -4940,9 +5086,45 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         box.appendChild(h('div', { class: 'note', text: 'Le battute compaiono prima della canzone. Si avanza con INVIO o toccando, ESC le salta.' }));
         s.dialogue.forEach(function (d, i) { return box.appendChild(h('div', { class: 'ev', style: 'grid-template-columns:150px 1fr auto' }, fSel('Chi parla', d, 'who', [['opp', 'Avversario'], ['player', 'Player 1']]), fText('Testo', d, 'text'), h('button', { class: 'b x sm', type: 'button', onclick: function () { s.dialogue.splice(i, 1); touch(); renderMG(); } }, '✕'))); });
         box.appendChild(h('button', { class: 'b', type: 'button', onclick: function () { s.dialogue.push({ who: 'opp', text: '' }); touch(); renderMG(); } }, '+ Aggiungi battuta'));
+        // filmato iniziale
+        box.appendChild(h('h2', { text: 'Filmato iniziale (prima della canzone)' }));
+        box.appendChild(h('div', { class: 'note', text: 'Foto, disegni o video che scorrono prima della canzone. Ogni elemento resta per i secondi indicati: per una sequenza a fotogrammi aggiungi piu foto. Si salta con SALTA, INVIO, ESC o toccando lo schermo. Se non aggiungi niente la canzone parte subito.' }));
+        (s.film || []).forEach(function (f, i) {
+            var card = h('div', { class: 'card' });
+            var row = h('div', { class: 'ev', style: 'grid-template-columns:1fr 120px auto auto auto;align-items:center' });
+            row.appendChild(mediaPicker(function () { return f.img && f.img.src ? f.img : null; }, function (sp) { f.img = Object.assign(f.img || {}, sp); }, function () { f.img = null; }, { label: 'Foto o video', size: 96, paintSize: { w: 960, h: 540, full: true } }));
+            row.appendChild(fNum('Secondi', f, 'sec', .5, 120, .5));
+            row.appendChild(h('button', { class: 'b sm', type: 'button', title: 'Su', onclick: function () {
+                    if (i > 0) {
+                        var a = s.film[i - 1];
+                        s.film[i - 1] = s.film[i];
+                        s.film[i] = a;
+                        touch();
+                        renderMG();
+                    }
+                } }, '▲'));
+            row.appendChild(h('button', { class: 'b sm', type: 'button', title: 'Giu', onclick: function () {
+                    if (i < s.film.length - 1) {
+                        var a = s.film[i + 1];
+                        s.film[i + 1] = s.film[i];
+                        s.film[i] = a;
+                        touch();
+                        renderMG();
+                    }
+                } }, '▼'));
+            row.appendChild(h('button', { class: 'b x sm', type: 'button', onclick: function () { s.film.splice(i, 1); touch(); renderMG(); } }, '✕'));
+            card.appendChild(row);
+            box.appendChild(card);
+        });
+        box.appendChild(h('button', { class: 'b', type: 'button', onclick: function () {
+                s.film = s.film || [];
+                s.film.push({ img: null, sec: 2.5 });
+                touch();
+                renderMG();
+            } }, '+ Aggiungi foto o video al filmato'));
         // eventi
         box.appendChild(h('h2', { text: 'Eventi durante la canzone' }));
-        box.appendChild(h('div', { class: 'note', text: 'Il tempo e in beat: 0 = inizio, i 4 beat del conto alla rovescia sono 0-4, le note iniziano al beat 8. Cambio personaggio, flash, velocita delle note, zoom, scossa, rotazione.' }));
+        box.appendChild(h('div', { class: 'note', text: 'Il tempo e in beat: 0 = inizio, i 4 beat del conto alla rovescia sono 0-4, le note iniziano al beat 8. Cambio personaggio, flash, velocita delle note, zoom, scossa, rotazione, scene con foto o video, frecce nascoste, animazioni delle note e filmati a schermo.' }));
         s.events.forEach(function (e, i) { return box.appendChild(eventRow(s, e, i)); });
         box.appendChild(h('button', { class: 'b', type: 'button', onclick: function () { s.events.push({ beat: 16, type: 'flash', color: '#ffffff', dur: 1, value: 1 }); touch(); renderMG(); } }, '+ Aggiungi evento'));
         // oggetti
@@ -5285,7 +5467,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     function eventRow(s, e, i) {
         var row = h('div', { class: 'ev' });
         row.appendChild(fNum('Beat', e, 'beat', 0, 999, .5));
-        row.appendChild(fSel('Tipo', e, 'type', [['char', 'Cambia personaggio'], ['flash', 'Flash'], ['speed', 'Velocita note'], ['zoom', 'Zoom schermo'], ['shake', 'Scossa'], ['spin', 'Rotazione'], ['scene', 'Cambia scena / stile'], ['floor', 'Pavimento acceso o spento'], ['attack', 'Attacco da schivare'], ['hide', 'Nascondi / mostra interfaccia']], false, renderMG));
+        row.appendChild(fSel('Tipo', e, 'type', [['char', 'Cambia personaggio'], ['flash', 'Flash'], ['speed', 'Velocita note'], ['zoom', 'Zoom schermo'], ['shake', 'Scossa'], ['spin', 'Rotazione'], ['scene', 'Cambia scena / stile'], ['floor', 'Pavimento acceso o spento'], ['attack', 'Attacco da schivare'], ['hide', 'Nascondi frecce / interfaccia'], ['notes', 'Animazione delle note'], ['film', 'Filmato a schermo']], false, renderMG));
         if (e.type === 'char') {
             row.appendChild(fSel('Nuovo personaggio', e, 'char', oppOptions()));
             if (e.flash == null)
@@ -5380,6 +5562,26 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             row.appendChild(fSel('Come schivarlo', e, 'zone', [['low', 'Bassa: SALTA (spazio)'], ['high', 'Alta: ABBASSATI (shift)'], ['any', 'Salta o abbassati']]));
             row.appendChild(fNum('Preavviso (beat)', e, 'warn', 1, 8, .5));
             row.appendChild(fNum('Danno se colpito', e, 'dmg', .02, .5, .01));
+        }
+        else if (e.type === 'notes') {
+            if (!e.anim)
+                e.anim = 'wave';
+            if (!e.who)
+                e.who = 'both';
+            if (e.dur == null)
+                e.dur = 8;
+            if (e.amp == null)
+                e.amp = 1;
+            row.appendChild(fSel('Animazione', e, 'anim', [['wave', 'Onda'], ['swing', 'Oscillano'], ['pulse', 'Pulsano'], ['float', 'Fluttuano'], ['tilt', 'Inclinate'], ['shake', 'Tremano']], false, renderMG));
+            row.appendChild(fSel('Su quali note', e, 'who', [['both', 'Tutte le frecce'], ['ply', 'Solo frecce Player'], ['opp', 'Solo frecce avversario']]));
+            row.appendChild(fNum('Durata (beat)', e, 'dur', 1, 999, 1));
+            row.appendChild(fNum('Intensita', e, 'amp', .2, 3, .1));
+        }
+        else if (e.type === 'film') {
+            if (e.dur == null)
+                e.dur = 8;
+            row.appendChild(fNum('Durata (beat)', e, 'dur', 1, 999, 1));
+            row.appendChild(mediaPicker(function () { return e.img && e.img.src ? e.img : null; }, function (sp) { e.img = Object.assign(e.img || {}, sp); }, function () { e.img = null; }, { label: 'Video o foto del filmato', size: 96, paintSize: { w: 960, h: 540, full: true } }));
         }
         row.appendChild(h('button', { class: 'b x sm', type: 'button', onclick: function () { s.events.splice(i, 1); touch(); renderMG(); } }, '✕'));
         return row;
@@ -6920,6 +7122,13 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         if (!PREV.on)
             return;
         PREV.on = false;
+        if (FILM && FILM.vid) {
+            try {
+                FILM.vid.pause();
+            }
+            catch (e) { }
+        }
+        FILM = null;
         if (run) {
             killRun(run);
             run = null;
@@ -7545,8 +7754,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         g.translate(x, y);
         if (sc)
             g.scale(sc, sc);
-        if (MODPLAYER)
-            drawCustom(MODPLAYER, P, bob, 0, st);
+        var pch = (run && run.player) || MODPLAYER;
+        if (pch)
+            drawCustom(pch, P, bob, 0, st);
         else
             pixel(P, bob, st, health, combo);
         g.restore();
@@ -8782,6 +8992,45 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             finally { if (e_58) throw e_58.error; }
         }
     }
+    function drawFilmFx(r, st) {
+        var f = r.filmFx;
+        if (!f)
+            return;
+        if (st > f.until) {
+            if (f.vid) {
+                try {
+                    f.vid.pause();
+                }
+                catch (e) { }
+            }
+            r.filmFx = null;
+            return;
+        }
+        var e = f.spec ? getSprite(f.spec) : null;
+        var src = e ? spriteSource(e) : null;
+        var a = Math.min(1, Math.max(0, (st - f.t0) / .3)) * Math.min(1, Math.max(0, (f.until - st) / .3));
+        g.save();
+        g.fillStyle = 'rgba(3,1,10,.97)';
+        g.fillRect(0, 0, W, H);
+        if (src && e && e.w) {
+            var s = Math.max(W / e.w, H / e.h);
+            g.globalAlpha = a;
+            g.translate(W / 2, H / 2);
+            g.scale(s, s);
+            g.drawImage(src, -e.w / 2, -e.h / 2, e.w, e.h);
+        }
+        g.restore();
+        g.save();
+        g.fillStyle = 'rgba(0,0,0,.5)';
+        rr(W - 186, 16, 164, 44, 12);
+        g.strokeStyle = 'rgba(255,255,255,.55)';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.roundRect(W - 186, 16, 164, 44, 12);
+        g.stroke();
+        g.restore();
+        txt('SALTA \u25b6\u25b6', W - 104, 45, 20, '#fff', 'center', true);
+    }
     function drawHUD(r) {
         var e_59, _a, e_60, _b;
         var st = r.st, sg = r.sg, rY = recY(), sgn = rY > H / 2 ? -1 : 1;
@@ -8831,6 +9080,23 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             if (n.who ? (hP || hid('pl' + n.lane)) : hO)
                 continue;
             var x = (n.who ? PX0 : OX0) + n.lane * LANE_W + LANE_W / 2, active = n.holding || n.ohold;
+            var fx = (r.nfx && st < r.nfx.until && (r.nfx.who === 'both' || (r.nfx.who === 'ply' ? n.who : !n.who))) ? r.nfx : null;
+            var fdx = 0, fdy = 0, fro = 0, fsc = 1;
+            if (fx) {
+                var famp = fx.amp == null ? 1 : fx.amp, fy = rY + sgn * off;
+                if (fx.kind === 'wave')
+                    fdx = Math.sin(fy * .045 + st * 6) * 16 * famp;
+                else if (fx.kind === 'swing')
+                    fro = Math.sin(st * 5 + fy * .03) * .35 * famp;
+                else if (fx.kind === 'pulse')
+                    fsc = Math.max(.4, 1 + Math.sin(st * 8 + fy * .04) * .18 * famp);
+                else if (fx.kind === 'float')
+                    fdy = Math.sin(st * 3 + x * .05) * 12 * famp;
+                else if (fx.kind === 'tilt')
+                    fro = ((n.lane - 1.5) * .1 + Math.sin(st * 2 + fy * .02) * .12) * famp;
+                else if (fx.kind === 'shake')
+                    fdx = Math.sin(st * 34 + n.lane * 2) * 5 * famp;
+            }
             if (n.len > 0 && (!n.hit || active)) {
                 var off2 = (cumSpd(r, n.t + n.len) - c0) * r.spd;
                 if (off2 > -140) {
@@ -8838,20 +9104,27 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     g.save();
                     g.globalAlpha = (n.missed ? .25 : ha) * (n.who || active ? 1 : .85);
                     g.fillStyle = COLORS[n.lane];
-                    rr(x - hw / 2, top, hw, hh, hw / 2);
+                    rr(x - hw / 2 + fdx, top + fdy, hw, hh, hw / 2);
                     g.globalAlpha *= .55;
                     g.fillStyle = '#fff';
-                    rr(x - hw * .16, top + 4, hw * .32, Math.max(0, hh - 8), hw * .16);
+                    rr(x - hw * .16 + fdx, top + 4 + fdy, hw * .32, Math.max(0, hh - 8), hw * .16);
                     g.restore();
                 }
             }
             if (n.hit || off < -140)
                 continue;
             var y = rY + sgn * off;
+            g.save();
+            if (fro) {
+                g.translate(x + fdx, y + fdy);
+                g.rotate(fro);
+                g.translate(-(x + fdx), -(y + fdy));
+            }
             if (n.missed)
-                arrow(x, y, 25, n.lane, COLORS[n.lane], null, .25, n.kind);
+                arrow(x + fdx, y + fdy, 25 * fsc, n.lane, COLORS[n.lane], null, .25, n.kind);
             else
-                arrow(x, y, 25, n.lane, COLORS[n.lane], '#fff', n.who ? 1 : .8, n.kind);
+                arrow(x + fdx, y + fdy, 25 * fsc, n.lane, COLORS[n.lane], '#fff', n.who ? 1 : .8, n.kind);
+            g.restore();
         }
         var hJ = hid('judge');
         if (!hJ)
@@ -9305,7 +9578,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         scene(sg, t, idleP(t, 0), idleP(t, .5), 1, 0);
         dim(.4);
         var who = cur.who === 'player' ? 'player' : 'opp';
-        var name = who === 'opp' ? sg.oppName : (MODPLAYER ? MODPLAYER.name : 'Pixel');
+        var dpl = (sg.pl && MODCH[sg.pl]) || MODPLAYER;
+        var name = who === 'opp' ? sg.oppName : (dpl ? dpl.name : 'Pixel');
         var shown = Math.floor((clock() - dlg.t0) * 50), x0 = 40, y0 = 332, bw = 880, bh = 170;
         g.fillStyle = 'rgba(10,4,30,.93)';
         rr(x0, y0, bw, bh, 22);
@@ -9339,6 +9613,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
         if (state === 'pad') {
             drawPad(t);
+            return;
+        }
+        if (state === 'film' && FILM) {
+            drawFilm(t);
             return;
         }
         if (state === 'dialogue' && dlg) {
@@ -9396,6 +9674,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 run.fl = null;
         }
         drawHUD(run);
+        drawFilmFx(run, st);
         try {
             cdraw(run);
         }
