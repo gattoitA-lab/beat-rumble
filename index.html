@@ -4019,8 +4019,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     /* ================= MOD MANAGER ================= */
     var MG = { mod: null, tab: 'mod', ci: 0, si: 0, ch: { tool: 'n', snap: .25, zoom: 56, scroll: 0 }, root: null, tabsEl: null, body: null, toastEl: null, anim: [], timer: null, saveT: 0, toastT: 0, drag: null };
     var MG_TABS = [['mod', 'Mod'], ['chars', 'Personaggi'], ['songs', 'Canzoni'], ['chart', 'Spartito'], ['notes', 'Note'], ['ui', 'Interfaccia'], ['menu', 'Menu / Home'], ['scene', 'Scene ed eventi'], ['snd', 'Suoni']];
-    var MG_CSS = "\n#mm{position:fixed;top:0;left:0;right:0;bottom:0;z-index:20;background:#0d0820;color:#ece6ff;font:14px/1.4 system-ui,\"Segoe UI\",Arial,sans-serif;display:flex;flex-direction:column}\n#mm[hidden]{display:none}\n#mm *{box-sizing:border-box}\n#mm .top{display:flex;align-items:center;gap:10px;padding:10px 16px;background:#1b1240;border-bottom:2px solid #ff3d9a;flex-wrap:wrap}\n#mm .top h1{margin:0;font-size:20px;letter-spacing:.06em;margin-right:auto}\n#mm .tabs{display:flex;gap:6px;padding:8px 16px;background:#150d33;flex-wrap:wrap}\n#mm .tab{background:#2a1d5c;color:#d8ccff;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}\n#mm .tab.on{background:#ff3d9a;color:#fff}\n#mm .body{flex:1;overflow:auto;padding:16px;max-width:1200px;width:100%;margin:0 auto}\n#mm .b{background:#3a2a80;color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-weight:600;cursor:pointer}\n#mm .b:hover{background:#5238b8}\n#mm .b.pri{background:#ff3d9a}\n#mm .b.pri:hover{background:#ff6ab4}\n#mm .b.x{background:#6a1d3a}\n#mm .b.sm{padding:3px 8px;font-size:12px}\n#mm .pbar .b{min-height:42px}\n#mm h2{font-size:15px;margin:18px 0 8px;color:#ffe14a;text-transform:uppercase;letter-spacing:.08em}\n#mm h2:first-child{margin-top:0}\n#mm .note{color:#b9acea;font-size:12.5px;margin:4px 0 8px}\n#mm .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px}\n#mm label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#c9bdf2;min-width:0}\n#mm label.f.chk{flex-direction:row;align-items:center;gap:8px;font-size:13px}\n#mm input[type=text],#mm input[type=number],#mm select{background:#1a1238;color:#fff;border:1px solid #4b3a96;border-radius:6px;padding:6px 8px;font:inherit;min-width:0;width:100%}\n#mm input[type=color]{width:100%;height:32px;background:#1a1238;border:1px solid #4b3a96;border-radius:6px;padding:2px}\n#mm input[type=range]{width:100%}\n#mm .cols{display:grid;grid-template-columns:230px 1fr;gap:16px}\n#mm .cols>*{min-width:0}\n@media(max-width:760px){#mm .cols{grid-template-columns:1fr}}\n#mm .list{display:flex;flex-direction:column;gap:6px;align-content:start}\n#mm .li{display:flex;gap:4px;align-items:center;background:#1a1238;border-radius:8px;padding:4px}\n#mm .li .nm{flex:1;text-align:left;background:transparent;color:#fff;border:0;font:inherit;padding:6px 8px;cursor:pointer;border-radius:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#mm .li.on{background:#3a2a80;outline:2px solid #ff3d9a}\n#mm .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}\n#mm .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}\n#mm .slot{background:#1a1238;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}\n#mm .slot .sl{font-weight:700;color:#ffe14a;font-size:12px;text-transform:uppercase}\n#mm canvas.th,#mm canvas.pv{background:repeating-conic-gradient(#2b2150 0 25%,#1f173f 0 50%) 0 0/16px 16px;border-radius:8px;max-width:100%}\n#mm .card{background:#1a1238;border-radius:10px;padding:10px;margin-bottom:8px}\n#mm .card .row{margin-bottom:6px}\n#mm .ev{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px 10px;align-items:end;background:#1a1238;border-radius:10px;padding:8px 10px;margin-bottom:6px}\n#mm .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#ffe14a;color:#1b1033;padding:10px 16px;border-radius:10px;font-weight:700;z-index:30;max-width:90vw}\n#mm .toast[hidden]{display:none}\n#mm .modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(5,2,15,.88);z-index:25;display:flex;align-items:center;justify-content:center;padding:12px}\n#mm .modal .mc{background:#1b1240;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;max-height:100%;overflow:auto;align-items:center}\n#mm canvas.paintcv{width:min(512px,86vw,70vh);height:min(512px,86vw,70vh);background:repeating-conic-gradient(#e8e4f4 0 25%,#c9c3e0 0 50%) 0 0/20px 20px;border-radius:8px;touch-action:none;cursor:crosshair}\n#mm canvas{width:auto;height:auto;aspect-ratio:auto;max-width:none}\n#mm .body{padding-bottom:280px}\n#mmprev{position:fixed;left:10px;bottom:10px;z-index:30;width:360px;background:#1b1240;border:2px solid #ff3d9a;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:6px;box-shadow:0 6px 24px rgba(0,0,0,.55);color:#ece6ff;font:13px/1.3 system-ui,\"Segoe UI\",Arial,sans-serif}\n#mmprev[hidden]{display:none}\n#mmprev .pvbox{width:100%;aspect-ratio:16/9;background:#07030f;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#b9acea;font-size:12px;text-align:center;padding:8px;box-sizing:border-box}\n#mmprev .pvbox.min{display:none}\n#mmprev .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}\n#mmprev .b{background:#3a2a80;color:#fff;border:0;border-radius:8px;padding:6px 10px;font:inherit;font-weight:700;cursor:pointer}\n#mmprev .b.pri{background:#ff3d9a}#mmprev .b.x{background:#6a1d3a}\n#wrap.mini{top:auto;left:auto;right:auto;bottom:auto;z-index:40;position:fixed;display:block}\n#wrap.mini canvas{width:100%;height:100%;border-radius:8px}\n#mm canvas.uip{width:min(100%,720px);aspect-ratio:16/9;background:#120a2a;border-radius:10px;touch-action:none;cursor:grab}\n#mmhubbtn{position:fixed;right:16px;bottom:16px;z-index:32;box-shadow:0 6px 20px rgba(0,0,0,.45)}\n#mmhub{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(5,2,15,.9);z-index:45;display:flex;align-items:center;justify-content:center;padding:14px}\n#mmhub[hidden]{display:none}\n#mmhub .panel{background:#1b1240;border-radius:14px;width:min(760px,100%);max-height:90vh;overflow:auto;padding:16px;border:2px solid #ff3d9a;color:#ece6ff;font:14px/1.4 system-ui,\"Segoe UI\",Arial,sans-serif}\n#mmhub .hubcard{background:#1a1238;border-radius:10px;padding:12px;margin:8px 0;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}\n#mmhub .hubcard .main{flex:1;min-width:200px}\n#mmhub .hubcard h3{margin:0 0 4px;font-size:16px;color:#fff}\n#mmhub .hubcard .meta{font-size:12.5px;color:#b9acea}\n#mmhub .hubcard .ver{color:#7dff7d}\n#mmhub .note{color:#b9acea;font-size:12.5px;margin:4px 0 8px}\n#mmhub .b{background:#3a2a80;color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-weight:600;cursor:pointer}\n#mmhub .b.pri{background:#ff3d9a}\n#mmhub .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}\n";
-    var MODHUB = 'https://beat-rumble-mods-93bshi-preview.freebuff.site';
+    var MG_CSS = "\n#mm{position:fixed;top:0;left:0;right:0;bottom:0;z-index:20;background:#0d0820;color:#ece6ff;font:14px/1.4 system-ui,\"Segoe UI\",Arial,sans-serif;display:flex;flex-direction:column}\n#mm[hidden]{display:none}\n#mm *{box-sizing:border-box}\n#mm .top{display:flex;align-items:center;gap:10px;padding:10px 16px;background:#1b1240;border-bottom:2px solid #ff3d9a;flex-wrap:wrap}\n#mm .top h1{margin:0;font-size:20px;letter-spacing:.06em;margin-right:auto}\n#mm .tabs{display:flex;gap:6px;padding:8px 16px;background:#150d33;flex-wrap:wrap}\n#mm .tab{background:#2a1d5c;color:#d8ccff;border:0;border-radius:8px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer}\n#mm .tab.on{background:#ff3d9a;color:#fff}\n#mm .body{flex:1;overflow:auto;padding:16px;max-width:1200px;width:100%;margin:0 auto}\n#mm .b{background:#3a2a80;color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-weight:600;cursor:pointer}\n#mm .b:hover{background:#5238b8}\n#mm .b.pri{background:#ff3d9a}\n#mm .b.pri:hover{background:#ff6ab4}\n#mm .b.x{background:#6a1d3a}\n#mm .b.sm{padding:3px 8px;font-size:12px}\n#mm .pbar .b{min-height:42px}\n#mm h2{font-size:15px;margin:18px 0 8px;color:#ffe14a;text-transform:uppercase;letter-spacing:.08em}\n#mm h2:first-child{margin-top:0}\n#mm .note{color:#b9acea;font-size:12.5px;margin:4px 0 8px}\n#mm .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px}\n#mm label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#c9bdf2;min-width:0}\n#mm label.f.chk{flex-direction:row;align-items:center;gap:8px;font-size:13px}\n#mm input[type=text],#mm input[type=number],#mm select{background:#1a1238;color:#fff;border:1px solid #4b3a96;border-radius:6px;padding:6px 8px;font:inherit;min-width:0;width:100%}\n#mm input[type=color]{width:100%;height:32px;background:#1a1238;border:1px solid #4b3a96;border-radius:6px;padding:2px}\n#mm input[type=range]{width:100%}\n#mm .cols{display:grid;grid-template-columns:230px 1fr;gap:16px}\n#mm .cols>*{min-width:0}\n@media(max-width:760px){#mm .cols{grid-template-columns:1fr}}\n#mm .list{display:flex;flex-direction:column;gap:6px;align-content:start}\n#mm .li{display:flex;gap:4px;align-items:center;background:#1a1238;border-radius:8px;padding:4px}\n#mm .li .nm{flex:1;text-align:left;background:transparent;color:#fff;border:0;font:inherit;padding:6px 8px;cursor:pointer;border-radius:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n#mm .li.on{background:#3a2a80;outline:2px solid #ff3d9a}\n#mm .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}\n#mm .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}\n#mm .slot{background:#1a1238;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}\n#mm .slot .sl{font-weight:700;color:#ffe14a;font-size:12px;text-transform:uppercase}\n#mm canvas.th,#mm canvas.pv{background:repeating-conic-gradient(#2b2150 0 25%,#1f173f 0 50%) 0 0/16px 16px;border-radius:8px;max-width:100%}\n#mm .card{background:#1a1238;border-radius:10px;padding:10px;margin-bottom:8px}\n#mm .card .row{margin-bottom:6px}\n#mm .ev{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px 10px;align-items:end;background:#1a1238;border-radius:10px;padding:8px 10px;margin-bottom:6px}\n#mm .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#ffe14a;color:#1b1033;padding:10px 16px;border-radius:10px;font-weight:700;z-index:30;max-width:90vw}\n#mm .toast[hidden]{display:none}\n#mm .modal{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(5,2,15,.88);z-index:25;display:flex;align-items:center;justify-content:center;padding:12px}\n#mm .modal .mc{background:#1b1240;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;max-height:100%;overflow:auto;align-items:center}\n#mm canvas.paintcv{width:min(512px,86vw,70vh);height:min(512px,86vw,70vh);background:repeating-conic-gradient(#e8e4f4 0 25%,#c9c3e0 0 50%) 0 0/20px 20px;border-radius:8px;touch-action:none;cursor:crosshair}\n#mm canvas{width:auto;height:auto;aspect-ratio:auto;max-width:none}\n#mm .body{padding-bottom:280px}\n#mmprev{position:fixed;left:10px;bottom:10px;z-index:30;width:360px;background:#1b1240;border:2px solid #ff3d9a;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:6px;box-shadow:0 6px 24px rgba(0,0,0,.55);color:#ece6ff;font:13px/1.3 system-ui,\"Segoe UI\",Arial,sans-serif}\n#mmprev[hidden]{display:none}\n#mmprev .pvbox{width:100%;aspect-ratio:16/9;background:#07030f;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#b9acea;font-size:12px;text-align:center;padding:8px;box-sizing:border-box}\n#mmprev .pvbox.min{display:none}\n#mmprev .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}\n#mmprev .b{background:#3a2a80;color:#fff;border:0;border-radius:8px;padding:6px 10px;font:inherit;font-weight:700;cursor:pointer}\n#mmprev .b.pri{background:#ff3d9a}#mmprev .b.x{background:#6a1d3a}\n#wrap.mini{top:auto;left:auto;right:auto;bottom:auto;z-index:40;position:fixed;display:block}\n#wrap.mini canvas{width:100%;height:100%;border-radius:8px}\n#mm canvas.uip{width:min(100%,720px);aspect-ratio:16/9;background:#120a2a;border-radius:10px;touch-action:none;cursor:grab}\n#mmhubbtn{position:fixed;right:16px;bottom:16px;z-index:32;box-shadow:0 6px 20px rgba(0,0,0,.45)}\n#mmhub,#mmpub{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(5,2,15,.9);z-index:45;display:flex;align-items:center;justify-content:center;padding:14px}\n#mmhub[hidden],#mmpub[hidden]{display:none}\n#mmhub .panel,#mmpub .panel{background:#1b1240;border-radius:14px;width:min(760px,100%);max-height:90vh;overflow:auto;padding:16px;border:2px solid #ff3d9a;color:#ece6ff;font:14px/1.4 system-ui,\"Segoe UI\",Arial,sans-serif}\n#mmhub .hubcard{background:#1a1238;border-radius:10px;padding:12px;margin:8px 0;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}\n#mmhub .hubcard .main{flex:1;min-width:200px}\n#mmhub .hubcard h3{margin:0 0 4px;font-size:16px;color:#fff}\n#mmhub .hubcard .meta{font-size:12.5px;color:#b9acea}\n#mmhub .hubcard .ver{color:#7dff7d}\n#mmpub label{display:block;font-size:12px;color:#c9bdf2;margin:9px 0 3px}\n#mmpub input[type=text],#mmpub textarea{width:100%;background:#0f0a24;color:#fff;border:1px solid #4b3a96;border-radius:8px;padding:8px 9px;font:inherit;box-sizing:border-box}\n#mmpub textarea{min-height:64px;resize:vertical}\n#mmpub .msg{color:#ffb3c0;font-size:12.5px;min-height:18px;margin-top:8px}\n#mmhub .note,#mmpub .note{color:#b9acea;font-size:12.5px;margin:4px 0 8px}\n#mmhub .b,#mmpub .b{background:#3a2a80;color:#fff;border:0;border-radius:8px;padding:7px 12px;font:inherit;font-weight:600;cursor:pointer}\n#mmhub .b.pri,#mmpub .b.pri{background:#ff3d9a}\n#mmhub .row,#mmpub .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}\n";
+    var MODHUB = 'https://fortunate-dodo-558.eu-west-1.convex.site';
     function h(tag, props) {
         var el = document.createElement(tag);
         if (props)
@@ -4845,9 +4845,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         box.appendChild(h('div', { class: 'grid' }, fRange('Dimensione cursore (px)', m, 'cursorSize', 16, 160, 2, function (v) { return Math.round(v) + ' px'; })));
         box.appendChild(h('h2', { text: 'Salva e usa' }));
         box.appendChild(h('div', { class: 'note', text: 'Quando installi la mod nel gioco, sostituisce tutte le canzoni, i personaggi e le impostazioni. Dopo aver ricaricato la pagina e ancora attiva. Con "Ripristina" torni al gioco originale.' }));
-        box.appendChild(h('div', { class: 'row' }, h('button', { class: 'b pri', type: 'button', onclick: installMod }, 'Installa nel gioco'), h('button', { class: 'b', type: 'button', onclick: downloadMod }, 'Scarica la mod (.json)'), h('button', { class: 'b pri', type: 'button', onclick: preparePublish }, 'Prepara per pubblicare'), h('button', { class: 'b', type: 'button', onclick: function () { window.open(MODHUB, '_blank'); } }, 'Sito delle mod'), fileBtn('Importa una mod', '.json,application/json', importModFile), h('button', { class: 'b x', type: 'button', onclick: restoreOriginal }, 'Ripristina il gioco originale'), h('button', { class: 'b x', type: 'button', onclick: function () { MG.mod = normMod({ name: 'La mia mod', songs: [Object.assign(songDefaults(), { name: 'Prima canzone' })] }); MG.ci = 0; MG.si = 0; touch(); renderMG(); toast('Nuova mod vuota creata'); } }, 'Nuova mod vuota')));
+        box.appendChild(h('div', { class: 'row' }, h('button', { class: 'b pri', type: 'button', onclick: installMod }, 'Installa nel gioco'), h('button', { class: 'b', type: 'button', onclick: downloadMod }, 'Scarica la mod (.json)'), h('button', { class: 'b pri', type: 'button', onclick: openPublish }, 'Pubblica online'), h('button', { class: 'b', type: 'button', onclick: preparePublish }, 'Scarica il pacchetto'), fileBtn('Importa una mod', '.json,application/json', importModFile), h('button', { class: 'b x', type: 'button', onclick: restoreOriginal }, 'Ripristina il gioco originale'), h('button', { class: 'b x', type: 'button', onclick: function () { MG.mod = normMod({ name: 'La mia mod', songs: [Object.assign(songDefaults(), { name: 'Prima canzone' })] }); MG.ci = 0; MG.si = 0; touch(); renderMG(); toast('Nuova mod vuota creata'); } }, 'Nuova mod vuota')));
         box.appendChild(h('div', { class: 'note', text: 'Stato: ' + (MODACTIVE ? ('mod installata "' + MODACTIVE.name + '" (' + MODACTIVE.songs.length + ' canzoni)') : 'gioco originale') + '. Le modifiche sono salvate in automatico come bozza.' }));
-        box.appendChild(h('div', { class: 'note', text: 'Prepara per pubblicare: crea un file con dentro immagini, video e suoni. Caricalo sul sito delle mod con il tuo account Freebuff: chi carica risulta "Verificato da".' }));
+        box.appendChild(h('div', { class: 'note', text: 'Pubblica online carica la mod nell\'archivio del gioco con dentro immagini, video e suoni: non serve aprire altri siti. Chi la scarica vedra "Creato da" e "Verificato da".' }));
         return box;
     }
     function validateMod(m) {
@@ -4935,7 +4935,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         toast('Preparo il file con immagini, video e suoni...');
         buildBundle().then(function (b) {
             var kb = downloadBundleFile(b);
-            toast('File pronto (' + kb + ' KB)' + (b.missing ? ' - ' + b.missing + ' file mancanti' : '') + '. Caricalo sul sito delle mod.');
+            toast('Pacchetto pronto (' + kb + ' KB)' + (b.missing ? ' - ' + b.missing + ' file mancanti' : '') + '. Puoi conservarlo o usare Pubblica online.');
         }).catch(function () { toast('Impossibile preparare il file'); });
     }
     function saveBundleMedia(b) {
@@ -6814,12 +6814,104 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         document.body.appendChild(MG.root);
         MG.hubBtn = h('button', { id: 'mmhubbtn', class: 'b pri', type: 'button', onclick: function () { openHub(); } }, 'Mod pubblicate');
         MG.root.appendChild(MG.hubBtn);
-        MG.hub = h('div', { id: 'mmhub', hidden: true }, h('div', { class: 'panel' }, h('div', { class: 'row' }, h('b', { text: 'Mod pubblicate dagli altri' }), h('button', { class: 'b', type: 'button', onclick: function () { MG.hub.hidden = true; } }, 'Chiudi'), h('button', { class: 'b', type: 'button', onclick: function () { window.open(MODHUB, '_blank'); } }, 'Apri il sito')), MG.hubList = h('div'), h('div', { class: 'note', text: '"Creato da" e\' l\'autore originale, "Verificato da" e\' l\'account Freebuff che ha caricato la mod. Installa una mod per giocarci: sostituisce la mod attuale.' })));
+        MG.hub = h('div', { id: 'mmhub', hidden: true }, h('div', { class: 'panel' }, h('div', { class: 'row' }, h('b', { text: 'Mod pubblicate dagli altri' }), h('button', { class: 'b', type: 'button', onclick: function () { MG.hub.hidden = true; } }, 'Chiudi')), MG.hubList = h('div'), h('div', { class: 'note', text: '"Creato da" è l’autore originale, "Verificato da" è il nome di chi ha caricato la mod. Installa una mod per giocarci: sostituisce la mod attuale.' })));
         document.body.appendChild(MG.hub);
+        MG.pubName = h('input', { type: 'text', maxlength: '80', placeholder: 'Il tuo nome' });
+        MG.pubCreator = h('input', { type: 'text', maxlength: '80', placeholder: 'Autore originale' });
+        MG.pubDesc = h('textarea', { maxlength: '500', placeholder: 'Due parole sulla mod (facoltativo)' });
+        MG.pubMsg = h('div', { class: 'msg' });
+        MG.pubBtn = h('button', { class: 'b pri', type: 'button', onclick: function () { publishOnline(); } }, 'Pubblica');
+        MG.pub = h('div', { id: 'mmpub', hidden: true }, h('div', { class: 'panel' },
+            h('div', { class: 'row' }, h('b', { text: 'Pubblica online' }), h('button', { class: 'b', type: 'button', onclick: function () { MG.pub.hidden = true; } }, 'Chiudi')),
+            h('div', { class: 'note', text: 'La mod viene caricata nell’archivio online del gioco con immagini, video e suoni. Non serve aprire altri siti. Chi la scarica vedrà "Creato da" e "Verificato da".' }),
+            h('label', { text: 'Nome della mod' }), MG.pubModName = h('input', { type: 'text', maxlength: '120' }),
+            h('label', { text: 'Creato da (autore originale)' }), MG.pubCreator,
+            h('label', { text: 'Il tuo nome (Verificato da)' }), MG.pubName,
+            h('label', { text: 'Descrizione' }), MG.pubDesc,
+            h('div', { class: 'row' }, MG.pubBtn, MG.pubMsg)));
+        document.body.appendChild(MG.pub);
         MG.pvname = h('b', { text: '' });
         MG.pvbox = h('div', { class: 'pvbox' }, 'Premi Gioca per provare la canzone qui. Frecce: D F J K oppure le frecce della tastiera. Spazio = salta, Shift = abbassati. Esc = stop.');
         MG.pv = h('div', { id: 'mmprev', hidden: true }, h('div', { class: 'row' }, h('b', { text: 'Anteprima:' }), MG.pvname), MG.pvbox, h('div', { class: 'row' }, h('button', { class: 'b pri', type: 'button', onclick: function () { return startPreview(false); } }, '▶ Gioca'), h('button', { class: 'b', type: 'button', onclick: function () { return startPreview(true); } }, '🤖 Bot Play'), h('button', { class: 'b x', type: 'button', onclick: endPreview }, '■ Stop'), h('button', { class: 'b', type: 'button', onclick: function () { MG.pvbox.classList.toggle('min'); } }, '– / +')));
         document.body.appendChild(MG.pv);
+    }
+    function openPublish() {
+        if (!MG.pub || !MG.mod)
+            return;
+        MG.pubModName.value = MG.mod.name || '';
+        MG.pubCreator.value = MG.mod.createdBy || MG.mod.author || '';
+        MG.pubCreator.readOnly = !!MG.mod.createdBy;
+        MG.pubName.value = localStorage.getItem('br_pubname') || MG.mod.author || '';
+        MG.pubDesc.value = '';
+        MG.pubMsg.textContent = '';
+        MG.pubBtn.disabled = false;
+        MG.pub.hidden = false;
+    }
+    function publishOnline() {
+        var m = MG.mod;
+        if (!m || !m.songs || !m.songs.length) {
+            toast('Aggiungi almeno una canzone');
+            return;
+        }
+        var publisher = MG.pubName.value.trim();
+        var creator = MG.pubCreator.value.trim() || publisher;
+        var pubName = MG.pubModName.value.trim() || m.name || 'Mod';
+        if (!publisher) {
+            MG.pubMsg.textContent = 'Scrivi il tuo nome: apparira come "Verificato da".';
+            return;
+        }
+        MG.pubBtn.disabled = true;
+        MG.pubMsg.textContent = 'Preparo il pacchetto...';
+        buildBundle().then(function (b) {
+            b.mod.name = pubName;
+            b.mod.author = b.mod.author || creator;
+            b.mod.createdBy = creator;
+            b.mod.publishedBy = publisher;
+            var blob = new Blob([JSON.stringify(b)], { type: 'application/json' });
+            if (blob.size > 95 * 1024 * 1024)
+                throw new Error('Il pacchetto supera 95 MB');
+            MG.pubMsg.textContent = 'Carico la mod (' + fmtSize(blob.size) + ')...';
+            return fetch(MODHUB + '/api/mods/upload-url', { method: 'POST' }).then(function (r) {
+                return r.json();
+            }).then(function (d) {
+                if (!d.uploadUrl)
+                    throw new Error(d.error || 'Archivio non disponibile');
+                return fetch(d.uploadUrl, { method: 'POST', headers: { 'content-type': 'application/json' }, body: blob });
+            }).then(function (r) {
+                return r.json();
+            }).then(function (up) {
+                if (!up.storageId)
+                    throw new Error('Caricamento non riuscito');
+                return fetch(MODHUB + '/api/mods', {
+                    method: 'POST',
+                    headers: { 'content-type': 'application/json' },
+                    body: JSON.stringify({
+                        name: pubName,
+                        description: MG.pubDesc.value.trim(),
+                        author: b.mod.author || creator,
+                        createdBy: creator,
+                        publishedBy: publisher,
+                        size: blob.size,
+                        storageId: up.storageId
+                    })
+                });
+            }).then(function (r) {
+                return r.json().then(function (d) {
+                    if (!r.ok)
+                        throw new Error(d.error || 'Pubblicazione non riuscita');
+                    return d;
+                });
+            }).then(function () {
+                localStorage.setItem('br_pubname', publisher);
+                MG.pub.hidden = true;
+                toast('Mod pubblicata!');
+                openHub();
+            });
+        }).catch(function (e) {
+            MG.pubMsg.textContent = e && e.message ? e.message : 'Pubblicazione non riuscita';
+        }).finally(function () {
+            MG.pubBtn.disabled = false;
+        });
     }
     function openHub() {
         if (!MG.hub)
@@ -6847,7 +6939,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     function hubInstall(m, btn) {
         btn.disabled = true;
         btn.textContent = 'Scarico...';
-        fetch(MODHUB + '/api/mods/' + encodeURIComponent(m.id)).then(function (r) {
+        fetch(m.bundleUrl || (MODHUB + '/api/mods/' + encodeURIComponent(m.id))).then(function (r) {
             if (!r.ok)
                 throw new Error('HTTP ' + r.status);
             return r.json();
@@ -7366,6 +7458,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             MG.root.hidden = true;
         if (MG.hub)
             MG.hub.hidden = true;
+        if (MG.pub)
+            MG.pub.hidden = true;
         clearInterval(MG.timer);
         MG.timer = null;
         if (state === 'mods')
