@@ -9641,6 +9641,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
         if (MENUS.includes(state)) {
             hits = [];
+            var ng = MODACTIVE ? { x: W - 224, y: H - 20, w: 210, h: 20 } : null;
+            if (ng)
+                addHit(ng.x, ng.y, ng.w, ng.h, function () { restoreOriginal(); });
             if (state !== 'title' && state !== 'main')
                 addHit(W - 142, 20, 126, 40, function () { back(); });
             if (state === 'title')
@@ -9657,6 +9660,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 drawOpts(t);
             if (state !== 'title' && state !== 'main')
                 backBtn();
+            if (ng)
+                txt('(Metti gioco normale)', W - 18, H - 10, 13, '#ffe14a', 'right', true);
             gpHud();
             return;
         }
