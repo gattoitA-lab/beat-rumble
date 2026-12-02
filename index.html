@@ -254,7 +254,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var UIDEF = { opX: 50, plX: 610, recY: null, hbX: 250, hbY: null, hbW: 460, scX: 480, scY: null, popX: 715, popY: 250, hb1: '#e0399b', hb2: '#19c9b4', text: '#e8e0ff', panel: .3, m1: null, m2: null, hbStyle: 'classic', hbH: 16, hbIcons: 'faces', hbFrame: '#0a0618', dodgeBtn: true, chOX: 250, chOY: 478, chPX: 715, chPY: 478, hidAll: {} };
     var UI = Object.assign({}, UIDEF);
     var CFGDEF = { name: '', title: 'BEAT RUMBLE', tag: 'WEEK 9  -  NEON CARNIVAL', weekTitle: 'WEEK 9', allowBot: true, zoom: 1 };
-    var MODCFG = Object.assign({}, CFGDEF), MODCH = {}, MODPLAYER = null, MODACTIVE = null, MCUR = null, MCURSZ = 48, MOUSE = { x: 0, y: 0, on: false };
+    var MODCFG = Object.assign({}, CFGDEF), MODCH = {}, MODPLAYER = null, MODACTIVE = null, MCUR = null, MCURSZ = 48, MCURX = 50, MCURY = 50, MOUSE = { x: 0, y: 0, on: false };
     var KINDSDEF = function () { return ({ h: { color: '#4cff8a', shape: 'heart', img: null }, m: { color: '#ff3b3b', shape: 'mine', img: null }, hold: { w: 26, alpha: .7 } }); };
     var NOTE = { shape: 'arrow', imgs: [null, null, null, null], scale: 1, kinds: KINDSDEF() };
     var JUDGEDEF = { labels: ['PERFECT', 'Good', 'Ok', 'Bad'], colors: ['#6ff6ff', '#7dff7d', '#ffd24a', '#ff7b7b'], miss: 'Miss', ghost: 'Tap a vuoto!', combo: 'COMBO x{n}!', hold: 'Tenuta!', holdFail: 'Mollato!', heal: 'Cura!', mine: 'Bomba!', dodge: 'Schivata!', hit: 'Colpito!', style: 'pop', font: 'sans', size: 34, stroke: true };
@@ -3890,7 +3890,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function normMod(m) {
         m = m && typeof m === 'object' ? m : {};
-        var o = { v: 1, name: m.name || 'La mia mod', author: m.author || '', title: m.title || '', tag: m.tag || '', weekTitle: m.weekTitle || '', allowBot: m.allowBot !== false, zoom: +m.zoom || 1, cursor: m.cursor || null, cursorSize: Math.max(16, Math.min(160, +m.cursorSize || 48)), createdBy: m.createdBy || '', publishedBy: m.publishedBy || '', hubId: m.hubId || '', icon: m.icon || '', cover: m.cover || '',
+        var o = { v: 1, name: m.name || 'La mia mod', author: m.author || '', title: m.title || '', tag: m.tag || '', weekTitle: m.weekTitle || '', allowBot: m.allowBot !== false, zoom: +m.zoom || 1, cursor: m.cursor || null, cursorSize: Math.max(16, Math.min(160, +m.cursorSize || 48)), cursorPX: (m.cursorPX == null || isNaN(+m.cursorPX)) ? 50 : Math.max(0, Math.min(100, +m.cursorPX)), cursorPY: (m.cursorPY == null || isNaN(+m.cursorPY)) ? 50 : Math.max(0, Math.min(100, +m.cursorPY)), createdBy: m.createdBy || '', publishedBy: m.publishedBy || '', hubId: m.hubId || '', icon: m.icon || '', cover: m.cover || '',
             chars: Array.isArray(m.chars) ? m.chars : [], player: m.player || null, songs: Array.isArray(m.songs) ? m.songs : [],
             judge: (m.judge && typeof m.judge === 'object') ? m.judge : {},
             notes: Object.assign({ shape: 'arrow', colors: DEFCOLORS.slice(), imgs: [null, null, null, null], scale: 1 }, m.notes || {}),
@@ -4013,6 +4013,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         if (!m0) {
             MODACTIVE = null;
             MCUR = null;
+            MCURX = 50;
+            MCURY = 50;
             try {
                 cv.style.cursor = '';
                 document.documentElement.classList.remove('brcursor');
@@ -4036,6 +4038,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         MODACTIVE = m;
         MCUR = (m.cursor && m.cursor.src) ? m.cursor : null;
         MCURSZ = m.cursorSize || 48;
+        MCURX = m.cursorPX;
+        MCURY = m.cursorPY;
         try {
             cv.style.cursor = MCUR ? 'none' : '';
         }
@@ -4927,6 +4931,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         box.appendChild(h('div', { class: 'note', text: 'Sostituisce la freccia del mouse per chi gioca alla mod (nei menu e in partita). Puoi disegnarlo, caricare un\'immagine o un video: viene mostrato alla dimensione scelta.' }));
         box.appendChild(h('div', { class: 'slots' }, mediaPicker(function () { return m.cursor; }, function (sp) { m.cursor = sp; }, function () { m.cursor = null; }, { label: 'Cursore', size: 96, paintSize: { w: 128, h: 128 } })));
         box.appendChild(h('div', { class: 'grid' }, fRange('Dimensione cursore (px)', m, 'cursorSize', 16, 160, 2, function (v) { return Math.round(v) + ' px'; })));
+        box.appendChild(h('div', { class: 'note', text: 'Punto di pressione: indica dove si trova la punta del cursore nell\'immagine. 50% / 50% = centro; per una freccia con la punta in alto a sinistra usa 0% / 0%.' }));
+        box.appendChild(h('div', { class: 'grid' }, fRange('Punto di pressione X (%)', m, 'cursorPX', 0, 100, 1, function (v) { return Math.round(v) + '%'; }), fRange('Punto di pressione Y (%)', m, 'cursorPY', 0, 100, 1, function (v) { return Math.round(v) + '%'; })));
         box.appendChild(h('h2', { text: 'Salva e usa' }));
         box.appendChild(h('div', { class: 'note', text: 'Quando installi la mod nel gioco, sostituisce tutte le canzoni, i personaggi e le impostazioni. Dopo aver ricaricato la pagina e ancora attiva. Con "Ripristina" torni al gioco originale.' }));
         box.appendChild(h('div', { class: 'row' }, h('button', { class: 'b pri', type: 'button', onclick: installMod }, 'Installa nel gioco'), h('button', { class: 'b', type: 'button', onclick: downloadMod }, 'Scarica la mod (.json)'), h('button', { class: 'b pri', type: 'button', onclick: openPublish }, 'Pubblica online'), h('button', { class: 'b', type: 'button', onclick: preparePublish }, 'Scarica il pacchetto'), fileBtn('Importa una mod', '.json,application/json', importModFile), h('button', { class: 'b x', type: 'button', onclick: restoreOriginal }, 'Ripristina il gioco originale'), h('button', { class: 'b x', type: 'button', onclick: function () { MG.mod = normMod({ name: 'La mia mod', songs: [Object.assign(songDefaults(), { name: 'Prima canzone' })] }); MG.ci = 0; MG.si = 0; touch(); renderMG(); toast('Nuova mod vuota creata'); } }, 'Nuova mod vuota')));
@@ -10341,9 +10347,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
         catch (err) { }
         var h = MCURSZ || 48, w = h * ((e.w || 1) / (e.h || 1));
+        var px = (MCURX == null ? 50 : MCURX) / 100, py = (MCURY == null ? 50 : MCURY) / 100;
         g.save();
         g.globalAlpha = 1;
-        g.drawImage(src, MOUSE.x - w / 2, MOUSE.y - h / 2, w, h);
+        g.drawImage(src, MOUSE.x - w * px, MOUSE.y - h * py, w, h);
         g.restore();
     }
     function gpHud() {
