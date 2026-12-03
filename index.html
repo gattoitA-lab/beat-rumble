@@ -1314,6 +1314,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         if (FILM.vid) {
             try {
                 FILM.vid.pause();
+                FILM.vid.muted = true;
             }
             catch (e) { }
             FILM.vid = null;
@@ -1330,10 +1331,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         FILM.vid = e && e.spec.type === 'video' ? e.el : null;
         if (FILM.vid) {
             try {
+                FILM.vid.muted = false;
+                FILM.vid.volume = Math.max(0, Math.min(1, volM()));
                 FILM.vid.currentTime = 0;
-                FILM.vid.play().catch(function () { });
+                FILM.vid.play().catch(function () {
+                    try { FILM.vid.muted = true; FILM.vid.play().catch(function () { }); } catch (e) { }
+                });
             }
-            catch (x) { }
+            catch (e) { }
         }
         FILM.t0 = clock();
         FILM.dur = Math.max(.5, +it.sec || 3);
@@ -1350,6 +1355,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         if (FILM.vid) {
             try {
                 FILM.vid.pause();
+                FILM.vid.muted = true;
             }
             catch (e) { }
         }
@@ -1613,6 +1619,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         if (FILM && FILM.vid) {
             try {
                 FILM.vid.pause();
+                try { FILM.vid.muted = true; } catch (e) { }
             }
             catch (e) { }
         }
@@ -5408,7 +5415,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         box.appendChild(h('button', { class: 'b', type: 'button', onclick: function () { s.dialogue.push({ who: 'opp', text: '' }); touch(); renderMG(); } }, '+ Aggiungi battuta'));
         // filmato iniziale
         box.appendChild(h('h2', { text: 'Filmato iniziale (prima della canzone)' }));
-        box.appendChild(h('div', { class: 'note', text: 'Foto, disegni o video che scorrono prima della canzone. Ogni elemento resta per i secondi indicati: per una sequenza a fotogrammi aggiungi piu foto. Si salta con SALTA, INVIO, ESC o toccando lo schermo. Se non aggiungi niente la canzone parte subito.' }));
+        box.appendChild(h('div', { class: 'note', text: 'Foto, disegni o video che scorrono prima della canzone. Ogni elemento resta per i secondi indicati: per una sequenza a fotogrammi aggiungi piu foto. Si salta con SALTA, INVIO, ESC o toccando lo schermo. Se non aggiungi niente la canzone parte subito. I video fanno sentire anche la loro musica, con il volume della musica del gioco.' }));
         (s.film || []).forEach(function (f, i) {
             var card = h('div', { class: 'card' });
             var row = h('div', { class: 'ev', style: 'grid-template-columns:1fr 120px auto auto auto;align-items:center' });
@@ -7639,6 +7646,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         if (FILM && FILM.vid) {
             try {
                 FILM.vid.pause();
+                try { FILM.vid.muted = true; } catch (e) { }
             }
             catch (e) { }
         }
@@ -10503,7 +10511,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     idbGet('installed').then(function (m) { if (m && !MODACTIVE)
         applyMod(m); }).catch(function () { });
     try {
-        window.__br = { startPreview: startPreview, endPreview: endPreview, dodge: dodge, PREV: PREV, songFromMod: songFromMod, normMod: normMod, get JUDGE() { return JUDGE; }, get state() { return state; }, set state(v) { state = v; }, get run() { return run; }, SONGS: SONGS, applyMod: applyMod, opts: opts, press: press, startFree: startFree, get UI() { return UI; }, get MODCFG() { return MODCFG; }, get MG() { return MG; }, get NOTE() { return NOTE; }, get COLORS() { return COLORS; }, idbGet: idbGet, playCustom: playCustom, sndBuf: sndBuf, SBUF: SBUF, specUrl: specUrl, openCursorPoint: openCursorPoint, ac: ac, get AC() { return AC; }, get OUT() { return OUT; }, set OUT(v) { OUT = v; } };
+        window.__br = { startPreview: startPreview, endPreview: endPreview, dodge: dodge, PREV: PREV, songFromMod: songFromMod, normMod: normMod, get JUDGE() { return JUDGE; }, get state() { return state; }, set state(v) { state = v; }, get run() { return run; }, SONGS: SONGS, applyMod: applyMod, opts: opts, press: press, startFree: startFree, get UI() { return UI; }, get MODCFG() { return MODCFG; }, get MG() { return MG; }, get NOTE() { return NOTE; }, get COLORS() { return COLORS; }, get FILM() { return FILM; }, idbGet: idbGet, playCustom: playCustom, sndBuf: sndBuf, SBUF: SBUF, specUrl: specUrl, openCursorPoint: openCursorPoint, ac: ac, get AC() { return AC; }, get OUT() { return OUT; }, set OUT(v) { OUT = v; } };
     }
     catch (e) { }
     try {
