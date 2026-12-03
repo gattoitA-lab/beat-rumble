@@ -7119,9 +7119,18 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         document.addEventListener('keydown', chartKeys);
         document.addEventListener('keyup', chartKeyUp);
         document.body.appendChild(MG.root);
-        MG.hubBtn = h('button', { id: 'mmhubbtn', class: 'b pri', type: 'button', onclick: function () { openHub(); } }, 'Mod pubblicate');
+        MG.hubBtn = h('button', { id: 'mmhubbtn', class: 'b pri', type: 'button', onclick: function () { openHub(); } }, 'Mod online');
         MG.root.appendChild(MG.hubBtn);
-        MG.hub = h('div', { id: 'mmhub', hidden: true }, h('div', { class: 'panel' }, h('div', { class: 'row' }, h('b', { text: 'Mod pubblicate dagli altri' }), h('button', { class: 'b', type: 'button', onclick: function () { MG.hub.hidden = true; } }, 'Chiudi')), MG.hubSearch = h('input', { type: 'search', class: 'search', placeholder: 'Cerca per nome, autore o descrizione...', oninput: function () { renderHubList(); } }), MG.hubList = h('div'), h('div', { class: 'note', text: '"Creato da" è l’autore originale, "Verificato da" è il nome di chi ha caricato la mod. Installa una mod per giocarci: sostituisce la mod attuale.' })));
+        MG.hubFilter = 'all';
+        MG.hubFilterBtns = {};
+        var hubFilters = h('div', { class: 'row', style: 'flex-wrap:wrap;margin:8px 0' });
+        [['all', 'Tutte'], ['down', '📥 Scaricate'], ['liked', '❤️ Piaciute']].forEach(function (f) {
+            var fb = h('button', { class: 'b', type: 'button' }, f[1]);
+            fb.onclick = function () { MG.hubFilter = f[0]; renderHubList(); };
+            MG.hubFilterBtns[f[0]] = fb;
+            hubFilters.appendChild(fb);
+        });
+        MG.hub = h('div', { id: 'mmhub', hidden: true }, h('div', { class: 'panel' }, h('div', { class: 'row' }, h('b', { text: 'Mod online' }), h('button', { class: 'b', type: 'button', onclick: function () { MG.hub.hidden = true; } }, 'Chiudi')), hubFilters, MG.hubSearch = h('input', { type: 'search', class: 'search', placeholder: 'Cerca per nome, autore o descrizione...', oninput: function () { renderHubList(); } }), MG.hubList = h('div'), h('div', { class: 'note', text: '"Creato da" è l’autore originale, "Verificato da" è il nome di chi ha caricato la mod. Installa una mod per giocarci: sostituisce la mod attuale.' })));
         document.body.appendChild(MG.hub);
         MG.pubName = h('input', { type: 'text', maxlength: '80', placeholder: 'Il tuo nome' });
         MG.pubCreator = h('input', { type: 'text', maxlength: '80', placeholder: 'Autore originale' });
@@ -7246,6 +7255,22 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         MG.hubMe = n;
         return n;
     }
+    var HUBDOWNK = 'br_downloaded_mods';
+    function hubDownloaded() {
+        try {
+            var a = JSON.parse(localStorage.getItem(HUBDOWNK) || '[]');
+            return Array.isArray(a) ? a : [];
+        }
+        catch (e) { return []; }
+    }
+    function hubDownloadedIds() {
+        return hubDownloaded().map(function (x) { return typeof x === 'string' ? x : (x && x.id); }).filter(Boolean);
+    }
+    function hubRememberDownload(m) {
+        var a = hubDownloaded().filter(function (x) { return (typeof x === 'string' ? x : x && x.id) !== m.id; });
+        a.unshift({ id: m.id, name: m.name || 'Mod', at: Date.now() });
+        try { localStorage.setItem(HUBDOWNK, JSON.stringify(a.slice(0, 200))); } catch (e) { }
+    }
     function hubGoto(id) {
         if (!id)
             return;
@@ -7280,7 +7305,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             m.likes = d.likes;
             m.dislikes = d.dislikes;
             m.myVote = d.myVote;
-            like.textContent = '👍 ' + d.likes;
+            like.textContent = '❤️ ' + d.likes;
             dislike.textContent = '👎 ' + d.dislikes;
             like.classList.toggle('pri', d.myVote === 1);
             dislike.classList.toggle('pri', d.myVote === -1);
@@ -7418,11 +7443,26 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     function renderHubList() {
         if (!MG.hubList)
             return;
-        var list = MG.hubMods || [];
+        var all = MG.hubMods || [];
+        var down = hubDownloadedIds();
+        var liked = all.filter(function (m) { return m.myVote === 1; });
+        var list = all;
+        if (MG.hubFilter === 'down')
+            list = all.filter(function (m) { return down.indexOf(m.id) >= 0; });
+        else if (MG.hubFilter === 'liked')
+            list = liked;
+        if (MG.hubFilterBtns) {
+            MG.hubFilterBtns.all.textContent = 'Tutte (' + all.length + ')';
+            MG.hubFilterBtns.down.textContent = '📥 Scaricate (' + down.length + ')';
+            MG.hubFilterBtns.liked.textContent = '❤️ Piaciute (' + liked.length + ')';
+            Object.keys(MG.hubFilterBtns).forEach(function (k) {
+                MG.hubFilterBtns[k].className = 'b' + (MG.hubFilter === k ? ' pri' : '');
+            });
+        }
         var q = (MG.hubSearch && MG.hubSearch.value || '').trim().toLowerCase();
         MG.hubList.textContent = '';
         if (!list.length) {
-            MG.hubList.appendChild(h('div', { class: 'note', text: 'Nessuna mod pubblicata ancora.' }));
+            MG.hubList.appendChild(h('div', { class: 'note', text: MG.hubFilter === 'down' ? 'Non hai ancora scaricato nessuna mod.' : (MG.hubFilter === 'liked' ? 'Non hai ancora messo ❤️ a nessuna mod.' : 'Nessuna mod pubblicata ancora.') }));
             return;
         }
         var found = q ? list.filter(function (m) {
@@ -7443,7 +7483,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var head = h('div', { class: 'head' }, icon, h('div', { class: 'main' }, h('h3', { text: m.name || 'Mod' }), h('div', { class: 'meta ver', text: meta }), m.description ? h('div', { class: 'note', text: m.description }) : null, h('div', { class: 'note', text: fmtSize(m.size) })), btn);
         var card = h('div', { class: 'hubcard', 'data-id': m.id }, m.cover ? h('img', { class: 'cover', src: m.cover, alt: 'Immagine di ' + (m.name || 'mod'), loading: 'lazy' }) : null, head);
         var actions = h('div', { class: 'row', style: 'margin-top:8px;flex-wrap:wrap;gap:8px;width:100%' });
-        var like = h('button', { class: 'b' + (m.myVote === 1 ? ' pri' : ''), type: 'button' }, '👍 ' + (m.likes || 0));
+        var like = h('button', { class: 'b' + (m.myVote === 1 ? ' pri' : ''), type: 'button' }, '❤️ ' + (m.likes || 0));
         var dislike = h('button', { class: 'b' + (m.myVote === -1 ? ' pri' : ''), type: 'button' }, '👎 ' + (m.dislikes || 0));
         like.onclick = function () { hubVote(m, 1, like, dislike); };
         dislike.onclick = function () { hubVote(m, -1, like, dislike); };
@@ -7496,6 +7536,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             if (!b.mod.name)
                 b.mod.name = m.name || 'Mod pubblicata';
             loadBundle(b, true);
+            hubRememberDownload(m);
             btn.textContent = 'Installata';
         }).catch(function () {
             btn.disabled = false;
