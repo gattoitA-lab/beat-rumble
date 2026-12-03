@@ -1504,6 +1504,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         catch (e) {
             run.cx = null;
         }
+        setNoteStyle(sg.notes || (MODACTIVE ? MODACTIVE.notes : null));
         run.pn = run.notes.filter(function (n) { return n.who === 1 && n.kind !== 'm'; }).length;
         try {
             if (sg.bgc && sg.bgc.type === 'video') {
@@ -1616,6 +1617,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             catch (e) { }
         }
         FILM = null;
+        setNoteStyle(MODACTIVE ? MODACTIVE.notes : null);
         state = mode === 'week' ? 'main' : 'free';
         if (AC) {
             if (AC.state !== 'running')
@@ -3889,8 +3891,23 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     /* ---- struttura della mod ---- */
     var CHARDEF = function () { return ({ id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 9999), name: 'Nuovo personaggio', sprites: {}, anims: {}, voice: { sing: { kind: 'default' }, hit: { kind: 'default' }, miss: { kind: 'default' } }, scale: 1, ox: 0, oy: 0, height: 300, flip: false, idleAnim: 'bounce', pressAnim: 'shift', pix: false }); };
     function songDefaults() {
-        return { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 99999), name: 'Nuova canzone', opp: 'lumi', pl: '', film: [], cd: 4, mWhen: 'auto', vWhen: 'via', bpm: 120, root: 57, prog: 0, kick: 1, p8: .6, p16: .1, pj: .05, mut: .15, cycles: 6, speed: 440, pen: .055, arp: true, seed: Math.floor(Math.random() * 99999), zoom: 1,
+        return { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 99999), name: 'Nuova canzone', opp: 'lumi', pl: '', film: [], cd: 4, mWhen: 'auto', vWhen: 'via', bpm: 120, root: 57, prog: 0, kick: 1, p8: .6, p16: .1, pj: .05, mut: .15, cycles: 6, speed: 440, pen: .055, arp: true, seed: Math.floor(Math.random() * 99999), zoom: 1, notes: null,
             bg: { kind: 'preset', preset: 'aurora', c1: '#10063a', c2: '#ff4fa3', src: '', type: 'image', key: { on: false, color: '#ffffff', tol: 60 }, anim: 'none' }, dialogue: [], events: [], objects: [], floor: true, chartOn: true, chart: [], endBeat: 0, audioMode: 'synth', audio: { src: '', name: '', vol: .9, start: 0 }, music: null, ph: 0, pheal: 0, pmine: 0, heal: .1, hitTone: false, oppTone: false, advO: 0, advP: 0, advT: .35, floorKind: 'neon', floorAnim: 'none', floorC1: '', floorC2: '', floorY: 440, floorImg: null };
+    }
+    function cloneNoteStyle(n) {
+        n = n && typeof n === 'object' ? n : {};
+        var o = { shape: n.shape || 'arrow', scale: n.scale || 1, colors: (n.colors || []).concat(DEFCOLORS).slice(0, 4), imgs: (n.imgs || []).concat([null, null, null, null]).slice(0, 4), kinds: KINDSDEF() };
+        ['h', 'm', 'hold'].forEach(function (k) { o.kinds[k] = Object.assign(KINDSDEF()[k], (n.kinds && n.kinds[k]) || {}); });
+        return o;
+    }
+    function setNoteStyle(n) {
+        if (!n) {
+            COLORS = DEFCOLORS.slice();
+            NOTE = { shape: 'arrow', imgs: [null, null, null, null], scale: 1, kinds: KINDSDEF() };
+            return;
+        }
+        COLORS = (n.colors && n.colors.length ? n.colors : DEFCOLORS).slice(0, 4);
+        NOTE = { shape: n.shape || 'arrow', imgs: (n.imgs || [null, null, null, null]).slice(0, 4), scale: n.scale || 1, kinds: n.kinds || KINDSDEF() };
     }
     function normMod(m) {
         m = m && typeof m === 'object' ? m : {};
@@ -3926,6 +3943,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             r.dialogue = r.dialogue || [];
             r.events = r.events || [];
             r.objects = r.objects || [];
+            if (r.notes && typeof r.notes === 'object')
+                r.notes = cloneNoteStyle(r.notes);
+            else
+                r.notes = null;
             if (!r.chartOn && !(r.chart && r.chart.length)) {
                 try {
                     var sg = songFromMod(r, 0, o), sd = 60 / sg.bpm / 4, spb_1 = 60 / sg.bpm;
@@ -3959,7 +3980,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var bg = s.bg || {};
         var opp = (s.opp && s.opp.indexOf('mod:') === 0 && !(m.chars || []).some(function (x) { return 'mod:' + x.id === s.opp; })) ? 'lumi' : (s.opp || 'lumi');
         var diff = Math.max(1, Math.min(9, Math.round((s.bpm - 70) / 17 + s.p8 * 3 + s.p16 * 3)));
-        return { name: s.name || ('Canzone ' + (i + 1)), opp: opp, oppName: oppNameOf(opp, m), diff: diff, k: 0, mod: true, pl: s.pl || '', film: Array.isArray(s.film) ? s.film : [], cd: s.cd == null ? 4 : Math.max(0, Math.min(8, +s.cd)), mWhen: s.mWhen || 'auto', vWhen: s.vWhen || 'via',
+        return { name: s.name || ('Canzone ' + (i + 1)), opp: opp, oppName: oppNameOf(opp, m), diff: diff, k: 0, mod: true, pl: s.pl || '', film: Array.isArray(s.film) ? s.film : [], cd: s.cd == null ? 4 : Math.max(0, Math.min(8, +s.cd)), notes: s.notes || null, mWhen: s.mWhen || 'auto', vWhen: s.vWhen || 'via',
             bpm: s.bpm, root: s.root, prog: PROGS[(s.prog | 0) % PROGS.length], kick: KICKS[(s.kick | 0) % KICKS.length],
             p8: s.p8, p16: s.p16, pj: s.pj, mut: s.mut, cycles: Math.max(3, Math.min(2000, Math.max(s.cycles | 0, Math.ceil(((s.chart || []).reduce(function (q, c) { return Math.max(q, (c.b || 0) + (c.len || 0)); }, 0) + 12) / 16)))), speed: s.speed, pen: s.pen, arp: s.arp ? 1 : 0, seed: s.seed | 0,
             bg: [bg.c1 || '#10063a', bg.c2 || '#ff4fa3'], deco: bg.kind === 'preset' ? (bg.preset || 'none') : 'none', bgc: (bg.kind === 'image' || bg.kind === 'video') && bg.src ? bg : null,
@@ -3991,7 +4012,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         if (m.cursor && m.cursor.src)
             all.push(m.cursor);
         (m.songs || []).forEach(function (s) { if (s.floorImg && s.floorImg.src)
-            all.push(s.floorImg); (s.events || []).forEach(function (e) { if (e && e.img && e.img.src)
+            all.push(s.floorImg);
+            if (s.notes) {
+                (s.notes.imgs || []).forEach(function (sp) { if (sp && sp.src)
+                    all.push(sp); });
+                ['h', 'm', 'hold'].forEach(function (k) { var K = s.notes.kinds && s.notes.kinds[k]; if (K && K.img && K.img.src)
+                    all.push(K.img); });
+            }
+            (s.events || []).forEach(function (e) { if (e && e.img && e.img.src)
             all.push(e.img); }); if (s.bg && s.bg.src)
             all.push(s.bg); (s.objects || []).forEach(function (o) { if (o.kind === 'image' && o.src)
             all.push(o); }); });
@@ -5909,7 +5937,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     /* ---- tab: Spartito ---- */
     function withModNotes(fn) {
-        var oc = COLORS, on = NOTE, n = MG.mod.notes;
+        var oc = COLORS, on = NOTE, n = (MG && MG.nprev) || MG.mod.notes;
         COLORS = n.colors;
         NOTE = { shape: n.shape, imgs: n.imgs, scale: n.scale || 1, kinds: n.kinds };
         try {
@@ -6543,7 +6571,23 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var SHAPES = [['arrow', 'Frecce'], ['circle', 'Cerchi'], ['square', 'Quadrati'], ['diamond', 'Rombi'], ['star', 'Stelle'], ['triangle', 'Triangoli'], ['heart', 'Cuori'], ['mine', 'Mine']];
     function renderNotesTab() {
         var e_54, _a;
-        var n = MG.mod.notes, box = h('div');
+        var m = MG.mod, box = h('div');
+        if (!m.songs.length) {
+            box.appendChild(h('h2', { text: 'Note della canzone' }));
+            box.appendChild(h('div', { class: 'note', text: 'Aggiungi prima una canzone nella scheda Canzoni: poi scegli qui per quale canzone valgono queste note.' }));
+            return box;
+        }
+        if (MG.nsi == null || MG.nsi >= m.songs.length || MG.nsi < 0)
+            MG.nsi = 0;
+        var s = m.songs[MG.nsi];
+        if (!s.notes)
+            s.notes = cloneNoteStyle(m.notes);
+        var n = s.notes;
+        MG.nprev = n;
+        box.appendChild(h('h2', { text: 'Canzone' }));
+        box.appendChild(h('div', { class: 'note', text: 'Scegli la canzone: le note qui sotto valgono solo per quella canzone. Le altre canzoni usano le note predefinite della mod.' }));
+        box.appendChild(h('div', { class: 'grid' }, fSel('Canzone per queste note', MG, 'nsi', m.songs.map(function (q, i) { return [i, (i + 1) + '. ' + (q.name || 'Canzone')]; }), true, renderMG)));
+        box.appendChild(h('div', { class: 'note', text: 'Stai modificando le note di: ' + (s.name || 'Canzone') + '.' }));
         n.kinds = n.kinds || KINDSDEF();
         try {
             for (var _b = __values(['h', 'm', 'hold']), _c = _b.next(); !_c.done; _c = _b.next()) {
@@ -7515,6 +7559,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         if (!MG.root)
             return;
         MG.anim = [];
+        MG.nprev = null;
         MG.tabsEl.textContent = '';
         MG_TABS.forEach(function (_a) {
             var _b = __read(_a, 2), k = _b[0], l = _b[1];
@@ -7607,6 +7652,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var wrap = document.getElementById('wrap');
         wrap.className = '';
         wrap.style.cssText = '';
+        setNoteStyle(MODACTIVE ? MODACTIVE.notes : null);
         state = 'mods';
         try {
             if (AC && AC.state !== 'running')
@@ -10457,7 +10503,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     idbGet('installed').then(function (m) { if (m && !MODACTIVE)
         applyMod(m); }).catch(function () { });
     try {
-        window.__br = { startPreview: startPreview, endPreview: endPreview, dodge: dodge, PREV: PREV, songFromMod: songFromMod, normMod: normMod, get JUDGE() { return JUDGE; }, get state() { return state; }, set state(v) { state = v; }, get run() { return run; }, SONGS: SONGS, applyMod: applyMod, opts: opts, press: press, startFree: startFree, get UI() { return UI; }, get MODCFG() { return MODCFG; }, get MG() { return MG; }, idbGet: idbGet, playCustom: playCustom, sndBuf: sndBuf, SBUF: SBUF, specUrl: specUrl, openCursorPoint: openCursorPoint, ac: ac, get AC() { return AC; }, get OUT() { return OUT; }, set OUT(v) { OUT = v; } };
+        window.__br = { startPreview: startPreview, endPreview: endPreview, dodge: dodge, PREV: PREV, songFromMod: songFromMod, normMod: normMod, get JUDGE() { return JUDGE; }, get state() { return state; }, set state(v) { state = v; }, get run() { return run; }, SONGS: SONGS, applyMod: applyMod, opts: opts, press: press, startFree: startFree, get UI() { return UI; }, get MODCFG() { return MODCFG; }, get MG() { return MG; }, get NOTE() { return NOTE; }, get COLORS() { return COLORS; }, idbGet: idbGet, playCustom: playCustom, sndBuf: sndBuf, SBUF: SBUF, specUrl: specUrl, openCursorPoint: openCursorPoint, ac: ac, get AC() { return AC; }, get OUT() { return OUT; }, set OUT(v) { OUT = v; } };
     }
     catch (e) { }
     try {
