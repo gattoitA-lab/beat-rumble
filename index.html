@@ -7151,7 +7151,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             h('div', { class: 'row' }, MG.pubBtn, h('button', { class: 'b', type: 'button', onclick: function () { MG.pub.hidden = true; } }, 'Indietro / Back'), MG.pubMsg)));
         document.body.appendChild(MG.pub);
         MG.pvname = h('b', { text: '' });
-        MG.pvbox = h('div', { class: 'pvbox' }, 'Premi Gioca per provare la canzone qui. Frecce: D F J K oppure le frecce della tastiera. Spazio = salta, Shift = abbassati. Esc = stop.');
+        MG.pvbox = h('div', { class: 'pvbox' }, 'Premi Gioca per provare la canzone qui. Tasti: D F J K. Le frecce della tastiera non sono attive in partita. Spazio = salta, Shift = abbassati. Esc = stop.');
         MG.pv = h('div', { id: 'mmprev', hidden: true }, h('div', { class: 'row' }, h('b', { text: 'Anteprima:' }), MG.pvname), MG.pvbox, h('div', { class: 'row' }, h('button', { class: 'b pri', type: 'button', onclick: function () { return startPreview(false); } }, '▶ Gioca'), h('button', { class: 'b', type: 'button', onclick: function () { return startPreview(true); } }, '🤖 Bot Play'), h('button', { class: 'b x', type: 'button', onclick: endPreview }, '■ Stop'), h('button', { class: 'b', type: 'button', onclick: function () { MG.pvbox.classList.toggle('min'); } }, '– / +')));
         document.body.appendChild(MG.pv);
     }
@@ -10454,7 +10454,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 uiSnd('hover');
             } });
         });
-        txt('Tasti di gioco:  ← ↓ ↑ →   oppure   D F J K   |   ESC = pausa', W / 2, 506, 15, '#cfc6ff', 'center', true);
+        txt('Tasti di gioco:  D F J K   |   ESC = pausa', W / 2, 506, 15, '#cfc6ff', 'center', true);
         txt('Su/Giu per scegliere  -  Sinistra/Destra per cambiare  -  ESC indietro', W / 2, 526, 15, '#f0e8ff', 'center', true);
     }
     function wrapLines(s, maxW, sz) {
