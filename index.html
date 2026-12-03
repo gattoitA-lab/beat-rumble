@@ -4915,6 +4915,49 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         MG.root.appendChild(wrap);
     }
     /* ---- tab: Mod ---- */
+    /* ---- cursore: prima di creare si indica dove clicca ---- */
+    function openCursorPoint(spec, onDone) {
+        var wrap = h('div', { class: 'modal' });
+        var box = h('div', { class: 'mc' });
+        box.appendChild(h('h2', { text: 'Dove clicca il cursore' }));
+        box.appendChild(h('div', { class: 'note', text: 'Tocca l\'immagine nel punto esatto in cui deve cliccare la punta del cursore (mouse, dito o Apple Pencil). Il cursore viene creato solo dopo il tocco: cosi la punta resta attaccata al punto giusto.' }));
+        var stage = h('div', { style: 'position:relative;display:inline-block;line-height:0;width:min(420px,86vw);max-width:100%;touch-action:none;cursor:crosshair' });
+        var src = specUrl(spec);
+        var media;
+        if (spec && spec.type === 'video')
+            media = h('video', { src: src, autoplay: '', loop: '', muted: '', playsinline: '', style: 'display:block;width:100%;height:auto;border-radius:8px;pointer-events:none' });
+        else
+            media = h('img', { src: src, alt: 'Cursore', style: 'display:block;width:100%;height:auto;border-radius:8px;pointer-events:none;-webkit-user-drag:none' });
+        stage.appendChild(media);
+        var mark = h('div', { style: 'position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2px solid #fff;background:rgba(255,61,154,.9);box-shadow:0 0 0 2px #000;display:none;pointer-events:none' });
+        stage.appendChild(mark);
+        var px = 50, py = 50, picked = false;
+        var hint = h('div', { class: 'note', text: 'Tocca l\'immagine per mettere il punto di pressione: il pulsante Crea cursore si attiva dopo il tocco.' });
+        var ok = h('button', { class: 'b pri', type: 'button', disabled: true, style: 'opacity:.45;cursor:not-allowed' }, 'Crea cursore');
+        var setPt = function (e) {
+            var r = stage.getBoundingClientRect();
+            if (!r.width || !r.height)
+                return;
+            px = Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100));
+            py = Math.max(0, Math.min(100, (e.clientY - r.top) / r.height * 100));
+            picked = true;
+            mark.style.left = px + '%';
+            mark.style.top = py + '%';
+            mark.style.display = 'block';
+            ok.disabled = false;
+            ok.style.opacity = '1';
+            ok.style.cursor = 'pointer';
+            hint.textContent = 'Punto di pressione: ' + Math.round(px) + '% / ' + Math.round(py) + '%. Tocca di nuovo per spostarlo.';
+        };
+        stage.addEventListener('pointerdown', function (e) { e.preventDefault(); setPt(e); });
+        var close = function () { wrap.remove(); };
+        ok.onclick = function () { if (!picked) { toast('Prima tocca l\'immagine: devi mettere dove clicca'); return; } close(); onDone(Math.round(px), Math.round(py)); };
+        box.appendChild(stage);
+        box.appendChild(hint);
+        box.appendChild(h('div', { class: 'row' }, ok, h('button', { class: 'b', type: 'button', onclick: close }, 'Annulla')));
+        wrap.appendChild(box);
+        MG.root.appendChild(wrap);
+    }
     function renderModTab() {
         var m = MG.mod, box = h('div');
         box.appendChild(h('h2', { text: 'La tua mod' }));
@@ -4932,10 +4975,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 h('div', { class: 'row' }, fileBtn('Carica immagine', 'image/*', function (f) { setModImage('cover', f, 640, 360); }), h('button', { class: 'b x', type: 'button', onclick: function () { m.cover = ''; touch(); renderMG(); } }, 'Rimuovi')))));
         box.appendChild(fChk('Gli altri possono attivare il Bot Play (il bot preme le frecce del Player 1 e non salva i record)', m, 'allowBot'));
         box.appendChild(h('h2', { text: 'Cursore del mouse' }));
-        box.appendChild(h('div', { class: 'note', text: 'Sostituisce la freccia del mouse per chi gioca alla mod (nei menu e in partita). Puoi disegnarlo, caricare un\'immagine o un video: viene mostrato alla dimensione scelta.' }));
-        box.appendChild(h('div', { class: 'slots' }, mediaPicker(function () { return m.cursor; }, function (sp) { m.cursor = sp; }, function () { m.cursor = null; }, { label: 'Cursore', size: 96, paintSize: { w: 128, h: 128 } })));
+        box.appendChild(h('div', { class: 'note', text: 'Sostituisce la freccia del mouse per chi gioca alla mod (nei menu e in partita). Puoi disegnarlo, caricare un\'immagine o un video: prima di crearlo devi indicare dove clicca, toccando l\'immagine nel punto esatto della punta.' }));
+        box.appendChild(h('div', { class: 'slots' }, mediaPicker(function () { return m.cursor; }, function (sp) { openCursorPoint(sp, function (px, py) { m.cursor = sp; m.cursorPX = px; m.cursorPY = py; touch(); renderMG(); toast('Cursore creato: punta a ' + px + '% / ' + py + '%'); }); }, function () { m.cursor = null; }, { label: 'Cursore', size: 96, paintSize: { w: 128, h: 128 } })));
         box.appendChild(h('div', { class: 'grid' }, fRange('Dimensione cursore (px)', m, 'cursorSize', 16, 160, 2, function (v) { return Math.round(v) + ' px'; })));
-        box.appendChild(h('div', { class: 'note', text: 'Punto di pressione: indica dove si trova la punta del cursore nell\'immagine. 50% / 50% = centro; per una freccia con la punta in alto a sinistra usa 0% / 0%.' }));
+        box.appendChild(h('div', { class: 'note', text: 'Prima di creare il cursore devi mettere dove clicca: scegli l\'immagine, poi tocca il punto esatto della punta; il cursore viene creato solo dopo il tocco. Dopo la creazione puoi ritoccarlo con i cursori qui sotto. 50% / 50% = centro.' }));
         box.appendChild(h('div', { class: 'grid' }, fRange('Punto di pressione X (%)', m, 'cursorPX', 0, 100, 1, function (v) { return Math.round(v) + '%'; }), fRange('Punto di pressione Y (%)', m, 'cursorPY', 0, 100, 1, function (v) { return Math.round(v) + '%'; })));
         box.appendChild(h('h2', { text: 'Salva e usa' }));
         box.appendChild(h('div', { class: 'note', text: 'Quando installi la mod nel gioco, sostituisce tutte le canzoni, i personaggi e le impostazioni. Dopo aver ricaricato la pagina e ancora attiva. Con "Ripristina" torni al gioco originale.' }));
@@ -10414,7 +10457,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     idbGet('installed').then(function (m) { if (m && !MODACTIVE)
         applyMod(m); }).catch(function () { });
     try {
-        window.__br = { startPreview: startPreview, endPreview: endPreview, dodge: dodge, PREV: PREV, songFromMod: songFromMod, normMod: normMod, get JUDGE() { return JUDGE; }, get state() { return state; }, set state(v) { state = v; }, get run() { return run; }, SONGS: SONGS, applyMod: applyMod, opts: opts, press: press, startFree: startFree, get UI() { return UI; }, get MODCFG() { return MODCFG; }, get MG() { return MG; }, idbGet: idbGet };
+        window.__br = { startPreview: startPreview, endPreview: endPreview, dodge: dodge, PREV: PREV, songFromMod: songFromMod, normMod: normMod, get JUDGE() { return JUDGE; }, get state() { return state; }, set state(v) { state = v; }, get run() { return run; }, SONGS: SONGS, applyMod: applyMod, opts: opts, press: press, startFree: startFree, get UI() { return UI; }, get MODCFG() { return MODCFG; }, get MG() { return MG; }, idbGet: idbGet, playCustom: playCustom, sndBuf: sndBuf, SBUF: SBUF, specUrl: specUrl, openCursorPoint: openCursorPoint, ac: ac, get AC() { return AC; }, get OUT() { return OUT; }, set OUT(v) { OUT = v; } };
     }
     catch (e) { }
     try {
