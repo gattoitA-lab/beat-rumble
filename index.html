@@ -7111,6 +7111,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         MG.body = h('div', { class: 'body' });
         MG.toastEl = h('div', { class: 'toast', hidden: true });
         MG.root = h('div', { id: 'mm', hidden: true }, h('div', { class: 'top' }, h('h1', { text: 'MOD MANAGER' }), h('button', { class: 'b', type: 'button', onclick: installMod }, 'Installa nel gioco'), h('button', { class: 'b', type: 'button', onclick: downloadMod }, 'Scarica'), h('button', { class: 'b pri', type: 'button', onclick: closeMods }, 'Chiudi')), MG.tabsEl, MG.body, MG.toastEl);
+        MG.copyEl = h('div', { style: 'position:fixed;left:14px;bottom:14px;z-index:32;max-width:min(560px,60vw);background:rgba(27,18,64,.97);border:1px solid #ffe14a;border-radius:10px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.45);color:#ffe14a;font:11.5px/1.35 system-ui,"Segoe UI",Arial,sans-serif;pointer-events:none' },
+            h('b', { text: '© Copyright / Copyright' }),
+            h('div', { style: 'margin-top:4px', text: 'Prima di pubblicare accetta i termini di servizi online: prima di pubblicare una mod devi avere il consenso copyright, se la canzone non ha il copyright non succederà nulla!, se non hai il copyright i creatori del gioco non centrano nulla.' }),
+            h('div', { style: 'margin-top:4px;color:#e8e0ff', text: 'Before publishing, accept the online service terms: before publishing a mod you must have copyright permission. If the song has no copyright, nothing will happen! If you do not have the copyright, the game\'s creators are not responsible.' }));
+        MG.root.appendChild(MG.copyEl);
         document.addEventListener('keydown', chartKeys);
         document.addEventListener('keyup', chartKeyUp);
         document.body.appendChild(MG.root);
@@ -7122,6 +7127,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         MG.pubCreator = h('input', { type: 'text', maxlength: '80', placeholder: 'Autore originale' });
         MG.pubDesc = h('textarea', { maxlength: '500', placeholder: 'Due parole sulla mod (facoltativo)' });
         MG.pubMsg = h('div', { class: 'msg' });
+        MG.pubConsent = h('input', { type: 'checkbox' });
         MG.pubBtn = h('button', { class: 'b pri', type: 'button', onclick: function () { publishOnline(); } }, 'Pubblica');
         MG.pub = h('div', { id: 'mmpub', hidden: true }, h('div', { class: 'panel' },
             h('div', { class: 'row' }, h('b', { text: 'Pubblica online' }), h('button', { class: 'b', type: 'button', onclick: function () { MG.pub.hidden = true; } }, 'Chiudi')),
@@ -7130,7 +7136,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             h('label', { text: 'Creato da (autore originale)' }), MG.pubCreator,
             h('label', { text: 'Il tuo nome (Verificato da)' }), MG.pubName,
             h('label', { text: 'Descrizione' }), MG.pubDesc,
-            h('div', { class: 'row' }, MG.pubBtn, MG.pubMsg)));
+            h('div', { class: 'note', style: 'margin-top:10px;color:#ffe14a;border:1px solid rgba(255,225,74,.45);border-radius:8px;padding:8px', text: 'Prima di pubblicare accetta i termini di servizi online: prima di pubblicare una mod devi avere il consenso copyright, se la canzone non ha il copyright non succederà nulla!, se non hai il copyright i creatori del gioco non centrano nulla.' }),
+            h('div', { class: 'note', style: 'color:#e8e0ff', text: 'Before publishing, accept the online service terms: before publishing a mod you must have copyright permission. If the song has no copyright, nothing will happen! If you do not have the copyright, the game\'s creators are not responsible.' }),
+            h('label', { style: 'display:flex;gap:8px;align-items:flex-start;margin-top:8px;color:#fff;font-size:12.5px' }, MG.pubConsent, h('span', { text: 'Accetto i termini / I accept the terms' })),
+            h('div', { class: 'row' }, MG.pubBtn, h('button', { class: 'b', type: 'button', onclick: function () { MG.pub.hidden = true; } }, 'Indietro / Back'), MG.pubMsg)));
         document.body.appendChild(MG.pub);
         MG.pvname = h('b', { text: '' });
         MG.pvbox = h('div', { class: 'pvbox' }, 'Premi Gioca per provare la canzone qui. Frecce: D F J K oppure le frecce della tastiera. Spazio = salta, Shift = abbassati. Esc = stop.');
@@ -7145,6 +7154,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         MG.pubCreator.readOnly = !!MG.mod.createdBy;
         MG.pubName.value = localStorage.getItem('br_pubname') || MG.mod.author || '';
         MG.pubDesc.value = '';
+        MG.pubConsent.checked = false;
         MG.pubMsg.textContent = '';
         MG.pubBtn.disabled = false;
         MG.pub.hidden = false;
@@ -7153,6 +7163,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         var m = MG.mod;
         if (!m || !m.songs || !m.songs.length) {
             toast('Aggiungi almeno una canzone');
+            return;
+        }
+        if (!MG.pubConsent || !MG.pubConsent.checked) {
+            MG.pubMsg.textContent = 'Devi prima accettare i termini / You must accept the terms first.';
             return;
         }
         var publisher = MG.pubName.value.trim();
@@ -7291,19 +7305,87 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             toast('Mod eliminata');
         }).catch(function (e) { btn.disabled = false; btn.textContent = 'Elimina'; toast(e.message); });
     }
-    function hubReport(m, btn) {
-        var reason = window.prompt('Perche segnali "' + (m.name || 'questa mod') + '"?', '');
-        if (!reason || !reason.trim())
-            return;
-        btn.disabled = true;
-        enrichReport(m, reason.trim(), btn);
+    function hubSendReportMail(info) {
+        return new Promise(function (resolve) {
+            var frame = document.createElement('iframe');
+            frame.name = 'brreportmail';
+            frame.style.display = 'none';
+            document.body.appendChild(frame);
+            var form = document.createElement('form');
+            form.method = 'POST';
+            form.action = 'https://formsubmit.co/francypanda2000@gmail.com';
+            form.target = 'brreportmail';
+            form.style.display = 'none';
+            var fields = {
+                _subject: 'Segnalazione Beat Rumble: ' + (info.mod || 'mod'),
+                _template: 'table',
+                _captcha: 'false',
+                _next: location.href.split('#')[0],
+                email: 'francypanda2000@gmail.com',
+                mod: info.mod || 'Mod',
+                category: info.category || 'Altro',
+                description: info.reason || '',
+                reporter: info.reporter || 'Anonimo',
+                decide_link: info.decideUrl || ''
+            };
+            Object.keys(fields).forEach(function (k) {
+                var input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = k;
+                input.value = fields[k];
+                form.appendChild(input);
+            });
+            document.body.appendChild(form);
+            try { form.submit(); } catch (e) { }
+            setTimeout(function () { resolve(true); }, 1200);
+            setTimeout(function () { form.remove(); frame.remove(); }, 20000);
+        });
     }
-    function enrichReport(m, reason, btn) {
-        var who = MG.hubMe || 'Anonimo';
-        fetch(MODHUB + '/api/mods/report', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: m.id, reporter: who, reason: reason }) }).then(function (r) {
-            return r.json().then(function (d) { if (!r.ok)
-                throw new Error(d.error || 'Segnalazione non riuscita'); return d; });
-        }).then(function () { toast('Segnalazione inviata'); btn.textContent = 'Segnalata'; }).catch(function (e) { btn.disabled = false; toast(e.message); });
+    function hubReportOpen(m, panel) {
+        panel.textContent = '';
+        panel.appendChild(h('div', { class: 'note', text: 'Scegli il motivo e descrivi il problema. La segnalazione arriva a francypanda2000@gmail.com.' }));
+        var sel = h('select', { style: 'max-width:240px' });
+        [['Insulto', 'Insulto'], ['Razzismo', 'Razzismo'], ['Contenuti 18+', 'Contenuti 18+'], ['Truffe', 'Truffe'], ['Spam', 'Spam'], ['Altro', 'Altro']].forEach(function (c) {
+            sel.appendChild(h('option', { value: c[0] }, c[1]));
+        });
+        var area = h('textarea', { maxlength: '1000', placeholder: 'Descrivi il problema della mod...', style: 'width:100%;min-height:70px;background:#1a1238;color:#fff;border:1px solid #4b3a96;border-radius:8px;padding:8px;font:inherit;box-sizing:border-box' });
+        var send = h('button', { class: 'b x', type: 'button' }, 'Invia segnalazione');
+        var msg = h('div', { class: 'note' });
+        send.onclick = function () {
+            var reason = area.value.trim();
+            if (!reason) {
+                msg.textContent = 'Descrivi il problema della mod.';
+                area.focus();
+                return;
+            }
+            send.disabled = true;
+            msg.textContent = 'Invio la segnalazione...';
+            fetch(MODHUB + '/api/mods/report', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: m.id, reporter: MG.hubMe || 'Anonimo', category: sel.value, reason: reason }) }).then(function (r) {
+                return r.json().then(function (d) { if (!r.ok)
+                    throw new Error(d.error || 'Segnalazione non riuscita'); return d; });
+            }).then(function (d) {
+                send.textContent = 'Segnalata';
+                area.disabled = true;
+                sel.disabled = true;
+                if (d.emailed) {
+                    msg.textContent = 'Segnalazione inviata a francypanda2000@gmail.com.';
+                    return;
+                }
+                var info = { mod: m.name || 'Mod', category: sel.value, reason: reason, reporter: MG.hubMe || 'Anonimo', decideUrl: d.decideUrl || '' };
+                var mail = 'mailto:francypanda2000@gmail.com?subject=' + encodeURIComponent('Segnalazione Beat Rumble: ' + info.mod) + '&body=' + encodeURIComponent('Mod: ' + info.mod + '\nCategoria: ' + info.category + '\nProblema: ' + info.reason + '\nSegnalato da: ' + info.reporter + '\n\nDecisione: ' + info.decideUrl);
+                msg.textContent = 'Segnalazione salvata. Invio l\'email...';
+                hubSendReportMail(info).then(function () {
+                    msg.textContent = 'Segnalazione inviata a francypanda2000@gmail.com. Se non arriva, controlla l\'attivazione FormSubmit o usa il pulsante qui sotto.';
+                    panel.appendChild(h('a', { class: 'b', href: mail, style: 'display:inline-block;margin-top:6px;text-decoration:none' }, 'Apri email di segnalazione'));
+                });
+            }).catch(function (e) {
+                send.disabled = false;
+                msg.textContent = e.message;
+            });
+        };
+        panel.appendChild(h('div', { class: 'row' }, sel, send));
+        panel.appendChild(area);
+        panel.appendChild(msg);
     }
     function hubCommentsLoad(m, panel) {
         panel.textContent = 'Carico i commenti...';
@@ -7415,11 +7497,13 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         actions.appendChild(dislike);
         var cbtn = h('button', { class: 'b', type: 'button' }, '💬 Commenti');
         var panel = h('div', { hidden: true, style: 'margin-top:8px;border-top:1px solid rgba(255,255,255,.12);padding-top:8px;width:100%' });
-        cbtn.onclick = function () { if (panel.hidden) { panel.hidden = false; hubCommentsLoad(m, panel); } else
+        var rpanel = h('div', { hidden: true, style: 'margin-top:8px;border-top:1px solid rgba(255,255,255,.12);padding-top:8px;width:100%' });
+        cbtn.onclick = function () { if (panel.hidden) { rpanel.hidden = true; panel.hidden = false; hubCommentsLoad(m, panel); } else
             panel.hidden = true; };
         actions.appendChild(cbtn);
         var rbtn = h('button', { class: 'b x', type: 'button' }, '⚑ Segnala');
-        rbtn.onclick = function () { hubReport(m, rbtn); };
+        rbtn.onclick = function () { if (rpanel.hidden) { panel.hidden = true; rpanel.hidden = false; hubReportOpen(m, rpanel); } else
+            rpanel.hidden = true; };
         actions.appendChild(rbtn);
         if (m.copiedFromId) {
             var obtn = h('button', { class: 'b', type: 'button' }, '↩ Vai alla mod copiata');
@@ -7434,6 +7518,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
         card.appendChild(actions);
         card.appendChild(panel);
+        card.appendChild(rpanel);
         return card;
     }
     function hubInstall(m, btn) {
