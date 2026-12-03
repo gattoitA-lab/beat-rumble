@@ -1320,13 +1320,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             FILM.vid = null;
         }
         FILM.idx++;
-        while (FILM.idx < FILM.sg.film.length && !(FILM.sg.film[FILM.idx].img && FILM.sg.film[FILM.idx].img.src))
+        var list = FILM.list || FILM.sg.film;
+        while (FILM.idx < list.length && !(list[FILM.idx].img && list[FILM.idx].img.src))
             FILM.idx++;
-        if (FILM.idx >= FILM.sg.film.length) {
+        if (FILM.idx >= list.length) {
             finishFilm();
             return;
         }
-        var it = FILM.sg.film[FILM.idx];
+        var it = (FILM.list || FILM.sg.film)[FILM.idx];
         var e = getSprite(it.img);
         FILM.vid = e && e.spec.type === 'video' ? e.el : null;
         if (FILM.vid) {
@@ -1359,6 +1360,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             }
             catch (e) { }
         }
+        if (FILM.end) {
+            FILM = null;
+            dlg = null;
+            endSongStage();
+            return;
+        }
         var i = FILM.i, sg = FILM.sg, skip = FILM.skipDlg;
         FILM = null;
         dlg = null;
@@ -1367,7 +1374,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     function drawFilm(t) {
         g.fillStyle = '#000';
         g.fillRect(0, 0, W, H);
-        var it = FILM.sg.film[FILM.idx];
+        var it = (FILM.list || FILM.sg.film)[FILM.idx];
         var spec = it && it.img;
         var e = spec ? getSprite(spec) : null;
         var src = e ? spriteSource(e) : null;
@@ -1499,7 +1506,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         run = { i: i, sg: sg, stepDur: stepDur, bars: bars, endT: endT, fileMode: !!abuf, player: (sg.pl && MODCH[sg.pl]) || MODPLAYER || null, master: master, sfx: sfx, startTime: runT0, vAt: runT0 + (sg.vWhen === 'start' ? 0 : (runCd > 0 ? 7 : 8) * spb), mBar: sg.mWhen === 'start' ? 0 : sg.mWhen === 'via' ? 2 : 1, nextStep: 0, spd: sg.speed * opts.speed, notes: notes, health: .5, score: 0, combo: 0, maxCombo: 0,
             c: [0, 0, 0, 0], miss: 0, ghost: 0, held: [0, 0, 0, 0], flash: [-9, -9, -9, -9], oflash: [-9, -9, -9, -9],
             opp: { lane: -1, t: -9 }, ply: { lane: -1, t: -9, miss: false }, pops: [], st: -.35, timer: null, shakeT: -9, shakeK: 1, bump: -9,
-            hurtT: -9, dmg: [], bot: !!((opts.bot && MODCFG.allowBot !== false) || (PREV.on && PREV.bot)), botRel: [0, 0, 0, 0], hi: 0, events: events, ei: 0, segs: segs, zm: 1, zt: 1, rot: 0, spin: null, fl: null, curOpp: sg.opp,
+            hurtT: -9, dmg: [], bot: !!((opts.bot && MODCFG.allowBot !== false) || (PREV.on && PREV.bot)), botRel: [0, 0, 0, 0], hi: 0, events: events, ei: 0, segs: segs, zm: 1, zt: 1, rot: 0, keys: (sg.keys && sg.keys.length === 4) ? sg.keys.slice() : ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], spin: null, fl: null, curOpp: sg.opp,
             floor: sg.floor !== false, sc: null, atks: atks, dodge: null, lastSt: -.35, hp: 0, cx: null };
         try {
             if (sg.code && sg.code.trim()) {
@@ -1659,6 +1666,17 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             save.best[recKey(run.i)] = run.score;
             persist();
         }
+        var sgEnd = run.sg, songEnd = run.i;
+        if (sgEnd.endFilm && sgEnd.endFilm.length) {
+            setNoteStyle(MODACTIVE ? MODACTIVE.notes : null);
+            FILM = { i: songEnd, sg: sgEnd, idx: -1, t0: clock(), dur: 0, vid: null, skipDlg: true, end: true, list: sgEnd.endFilm };
+            state = 'film';
+            filmNext();
+            return;
+        }
+        endSongStage();
+    }
+    function endSongStage() {
         state = (mode === 'week' && songIdx < SONGS.length - 1) ? 'between' : 'final';
     }
     function accOf(c, miss, judged) {
@@ -1734,12 +1752,17 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         return null; var c = MODCH[o.slice(4)], v = c && c.voice && c.voice.sing; return v && v.kind && v.kind !== 'default' ? v : null; }
     function sfxMiss(l, dflt) { OUT = run.sfx; if (!playCustom(playerVoice('miss') || SND.miss, l))
         dflt(); }
+    function dmgOf(kind, def) {
+        var d = (run && run.sg && run.sg.dmg) || {};
+        var v = +d[kind];
+        return isFinite(v) ? Math.max(0, Math.min(100, v)) : def;
+    }
     function hitNote(n, dt, st) {
         var l = n.lane;
         if (n.kind === 'm') {
             n.hit = true;
             run.combo = 0;
-            var d = run.sg.pen * 1.5;
+            var d = dmgOf('mine', 8) / 100;
             run.health -= d;
             run.ply = { lane: l, t: st, miss: true };
             pop(JUDGE.mine, '#ff6a3d', st);
@@ -1792,7 +1815,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         spawn(PX0 + n.lane * LANE_W + LANE_W / 2, recY(), 16, [COLORS[n.lane], '#fff', '#ffe14a'], 320, .6, 0, 5);
     }
     function holdFail(n, st) {
-        var d = run.sg.pen * .6;
+        var d = dmgOf('miss', 3) / 100;
         run.combo = 0;
         run.health -= d;
         pop(JUDGE.holdFail, '#ff9a4d', st);
@@ -1887,7 +1910,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     function ghost(l, st) {
         run.ghost++;
         run.combo = 0;
-        var dmg = run.sg.pen * .7;
+        var dmg = dmgOf('ghost', 4) / 100;
         run.health -= dmg;
         run.ply = { lane: l, t: st, miss: true };
         pop(JUDGE.ghost, '#ff9a4d', st);
@@ -1898,10 +1921,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     function doMiss(st) {
         run.miss++;
         run.combo = 0;
-        run.health -= run.sg.pen;
+        var dmgMiss = dmgOf('miss', 3) / 100;
+        run.health -= dmgMiss;
         run.ply = { lane: (Math.random() * 4) | 0, t: st, miss: true };
         pop(JUDGE.miss, '#ff4d6d', st);
-        hurt(st, run.sg.pen);
+        hurt(st, dmgMiss);
         sfxMiss(0, function () { return tone('sawtooth', 80 + Math.random() * 30, AC.currentTime, .14, .12); });
         checkDeath();
     }
@@ -1955,7 +1979,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             }
             case 'hide': {
                 run.hide = run.hide || {};
-                var ks = e.what === 'all' ? ['opp', 'ply', 'hp', 'score', 'judge', 'btn'] : [e.what || 'ply'];
+                var ks = e.what === 'all' ? ['opp', 'ply', 'hp', 'score', 'judge', 'btn', 'notes', 'bar'] : [e.what || 'ply'];
                 try {
                     for (var ks_1 = __values(ks), ks_1_1 = ks_1.next(); !ks_1_1.done; ks_1_1 = ks_1.next()) {
                         var k = ks_1_1.value;
@@ -2348,7 +2372,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             e.preventDefault();
             run.cx.keys[c].forEach(function (a) { return cexec(a, run.st); });
         }
-        if (c in KEYMAP) {
+        if (state === 'playing' && run) {
+            var kl = (run.keys || []).indexOf(c);
+            if (kl >= 0) {
+                e.preventDefault();
+                if (!e.repeat) { ac(); press(kl); }
+                return;
+            }
+        }
+        if (c in KEYMAP && !(run && run.keys)) {
             e.preventDefault();
             if (!e.repeat) {
                 ac();
@@ -2385,8 +2417,14 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             toMenu();
         }
     }
-    function onKeyUp(e) { if (e.code in KEYMAP)
-        release(KEYMAP[e.code]); }
+    function onKeyUp(e) {
+        if (state === 'playing' && run && run.keys) {
+            var kl = run.keys.indexOf(e.code);
+            if (kl >= 0) { release(kl); return; }
+        }
+        if (e.code in KEYMAP && !(run && run.keys))
+            release(KEYMAP[e.code]);
+    }
     addEventListener('keydown', onKeyDown);
     addEventListener('keyup', onKeyUp);
     function logical(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
@@ -3763,6 +3801,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     case 'drift':
                         x += tt * 24;
                         break;
+                    case 'roam':
+                        x += Math.cos(st * .9) * 70;
+                        y += Math.sin(st * 1.3) * 45;
+                        rot = Math.sin(st * .7) * .15;
+                        break;
                 }
                 g.save();
                 g.globalAlpha = Math.max(0, a);
@@ -3898,7 +3941,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     /* ---- struttura della mod ---- */
     var CHARDEF = function () { return ({ id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 9999), name: 'Nuovo personaggio', sprites: {}, anims: {}, voice: { sing: { kind: 'default' }, hit: { kind: 'default' }, miss: { kind: 'default' } }, scale: 1, ox: 0, oy: 0, height: 300, flip: false, idleAnim: 'bounce', pressAnim: 'shift', pix: false }); };
     function songDefaults() {
-        return { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 99999), name: 'Nuova canzone', opp: 'lumi', pl: '', film: [], cd: 4, mWhen: 'auto', vWhen: 'via', bpm: 120, root: 57, prog: 0, kick: 1, p8: .6, p16: .1, pj: .05, mut: .15, cycles: 6, speed: 440, pen: .055, arp: true, seed: Math.floor(Math.random() * 99999), zoom: 1, notes: null,
+        return { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 99999), name: 'Nuova canzone', opp: 'lumi', pl: '', film: [], endFilm: [], dmg: { ghost: 4, miss: 3, mine: 8 }, keys: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], npath: 'none', namp: 1, cd: 4, mWhen: 'auto', vWhen: 'via', bpm: 120, root: 57, prog: 0, kick: 1, p8: .6, p16: .1, pj: .05, mut: .15, cycles: 6, speed: 440, pen: .055, arp: true, seed: Math.floor(Math.random() * 99999), zoom: 1, notes: null,
             bg: { kind: 'preset', preset: 'aurora', c1: '#10063a', c2: '#ff4fa3', src: '', type: 'image', key: { on: false, color: '#ffffff', tol: 60 }, anim: 'none' }, dialogue: [], events: [], objects: [], floor: true, chartOn: true, chart: [], endBeat: 0, audioMode: 'synth', audio: { src: '', name: '', vol: .9, start: 0 }, music: null, ph: 0, pheal: 0, pmine: 0, heal: .1, hitTone: false, oppTone: false, advO: 0, advP: 0, advT: .35, floorKind: 'neon', floorAnim: 'none', floorC1: '', floorC2: '', floorY: 440, floorImg: null };
     }
     function cloneNoteStyle(n) {
@@ -3918,7 +3961,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function normMod(m) {
         m = m && typeof m === 'object' ? m : {};
-        var o = { v: 1, name: m.name || 'La mia mod', author: m.author || '', title: m.title || '', tag: m.tag || '', weekTitle: m.weekTitle || '', allowBot: m.allowBot !== false, zoom: +m.zoom || 1, cursor: m.cursor || null, cursorSize: Math.max(16, Math.min(160, +m.cursorSize || 48)), cursorPX: (m.cursorPX == null || isNaN(+m.cursorPX)) ? 50 : Math.max(0, Math.min(100, +m.cursorPX)), cursorPY: (m.cursorPY == null || isNaN(+m.cursorPY)) ? 50 : Math.max(0, Math.min(100, +m.cursorPY)), createdBy: m.createdBy || '', publishedBy: m.publishedBy || '', hubId: m.hubId || '', icon: m.icon || '', cover: m.cover || '',
+        var o = { v: 1, name: m.name || 'La mia mod', author: m.author || '', title: m.title || '', tag: m.tag || '', weekTitle: m.weekTitle || '', allowBot: m.allowBot !== false, zoom: +m.zoom || 1, cursor: m.cursor || null, cursorSize: Math.max(16, Math.min(160, +m.cursorSize || 48)), cursorPX: (m.cursorPX == null || isNaN(+m.cursorPX)) ? 50 : Math.max(0, Math.min(100, +m.cursorPX)), cursorPY: (m.cursorPY == null || isNaN(+m.cursorPY)) ? 50 : Math.max(0, Math.min(100, +m.cursorPY)), createdBy: m.createdBy || '', publishedBy: m.publishedBy || '', hubId: m.hubId || '', originId: m.originId || '', originName: m.originName || '', originBy: m.originBy || '', icon: m.icon || '', cover: m.cover || '',
             chars: Array.isArray(m.chars) ? m.chars : [], player: m.player || null, songs: Array.isArray(m.songs) ? m.songs : [],
             judge: (m.judge && typeof m.judge === 'object') ? m.judge : {},
             notes: Object.assign({ shape: 'arrow', colors: DEFCOLORS.slice(), imgs: [null, null, null, null], scale: 1 }, m.notes || {}),
@@ -3943,6 +3986,11 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             var r = Object.assign(d, s);
             r.bg = Object.assign(d.bg, s.bg || {});
             r.film = Array.isArray(r.film) ? r.film : [];
+            r.endFilm = Array.isArray(r.endFilm) ? r.endFilm : [];
+            r.dmg = Object.assign({ ghost: 4, miss: 3, mine: 8 }, r.dmg || {});
+            r.keys = Array.isArray(r.keys) && r.keys.length === 4 ? r.keys.slice(0, 4) : ['KeyD', 'KeyF', 'KeyJ', 'KeyK'];
+            r.npath = r.npath || 'none';
+            r.namp = r.namp == null ? 1 : r.namp;
             r.pl = r.pl || '';
             r.cd = r.cd == null ? 4 : Math.max(0, Math.min(8, +r.cd));
             r.mWhen = r.mWhen || 'auto';
@@ -3991,7 +4039,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             bpm: s.bpm, root: s.root, prog: PROGS[(s.prog | 0) % PROGS.length], kick: KICKS[(s.kick | 0) % KICKS.length],
             p8: s.p8, p16: s.p16, pj: s.pj, mut: s.mut, cycles: Math.max(3, Math.min(2000, Math.max(s.cycles | 0, Math.ceil(((s.chart || []).reduce(function (q, c) { return Math.max(q, (c.b || 0) + (c.len || 0)); }, 0) + 12) / 16)))), speed: s.speed, pen: s.pen, arp: s.arp ? 1 : 0, seed: s.seed | 0,
             bg: [bg.c1 || '#10063a', bg.c2 || '#ff4fa3'], deco: bg.kind === 'preset' ? (bg.preset || 'none') : 'none', bgc: (bg.kind === 'image' || bg.kind === 'video') && bg.src ? bg : null,
-            dialogue: (s.dialogue || []).filter(function (d) { return d && d.text; }), events: s.events || [], objects: s.objects || [], zoom: s.zoom || 1,
+            dialogue: (s.dialogue || []).filter(function (d) { return d && d.text; }), events: s.events || [], objects: s.objects || [], zoom: s.zoom || 1, endFilm: Array.isArray(s.endFilm) ? s.endFilm : [], dmg: Object.assign({ ghost: 4, miss: 3, mine: 8 }, s.dmg || {}), keys: Array.isArray(s.keys) && s.keys.length === 4 ? s.keys.slice() : ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], npath: s.npath || 'none', namp: s.namp == null ? 1 : s.namp,
             code: gatherCode(m, s), floor: s.floor !== false, chartOn: true, chart: s.chart || [], endBeat: +s.endBeat || 0, audioMode: s.audioMode || 'synth', audio: s.audio || null,
             music: (s.audioMode === 'maker' && s.music) ? Object.assign({}, s.music, { on: true }) : null,
             ph: +s.ph || 0, pheal: +s.pheal || 0, pmine: +s.pmine || 0, heal: s.heal == null ? .1 : +s.heal, hitTone: !!s.hitTone, oppTone: !!s.oppTone, advO: +s.advO || 0, advP: +s.advP || 0, advT: +s.advT || .35, floorKind: s.floorKind || 'neon', floorAnim: s.floorAnim || 'none', floorC1: s.floorC1 || '', floorC2: s.floorC2 || '', floorY: s.floorY == null ? 440 : Math.max(300, Math.min(510, +s.floorY || 440)), floorImg: s.floorImg || null };
@@ -4020,6 +4068,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             all.push(m.cursor);
         (m.songs || []).forEach(function (s) { if (s.floorImg && s.floorImg.src)
             all.push(s.floorImg);
+            (s.endFilm || []).forEach(function (f) { if (f && f.img && f.img.src)
+                all.push(f.img); });
             if (s.notes) {
                 (s.notes.imgs || []).forEach(function (sp) { if (sp && sp.src)
                     all.push(sp); });
@@ -4999,6 +5049,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         box.appendChild(h('div', { class: 'grid' }, fText('Nome della mod', m, 'name'), fText('Autore', m, 'author'), fText('Titolo nel gioco', m, 'title', 'BEAT RUMBLE'), fText('Sottotitolo', m, 'tag', 'WEEK 9 - NEON CARNIVAL'), fText('Nome della Storia', m, 'weekTitle', 'WEEK 9'), fRange('Zoom schermo (tutte le canzoni)', m, 'zoom', .7, 1.6, .05, function (v) { return Number(v).toFixed(2) + 'x'; })));
         if (m.createdBy || m.publishedBy)
             box.appendChild(h('div', { class: 'note', text: 'Creato da ' + (m.createdBy || m.author || 'Sconosciuto') + (m.publishedBy ? ' · Verificato da ' + m.publishedBy : '') }));
+        if (m.originId)
+            box.appendChild(h('div', { class: 'row', style: 'align-items:center' }, h('div', { class: 'note', style: 'margin:0', text: 'Copiata da ' + (m.originName || 'una mod pubblicata') + (m.originBy ? ' di ' + m.originBy : '') }), h('button', { class: 'b', type: 'button', onclick: function () { MG.hubGoto = m.originId; openHub(); } }, 'Vai alla mod originale')));
         box.appendChild(h('h2', { text: 'Immagini della mod' }));
         box.appendChild(h('div', { class: 'note', text: 'Icona della mod e immagine del gioco sono facoltative. Se non carichi un\'icona, nell\'archivio compare l\'icona predefinita.' }));
         var iconPrev = h('img', { class: 'imgprev icon', src: m.icon || DEFAULT_MOD_ICON, alt: 'Icona della mod' });
@@ -5409,6 +5461,16 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             box.appendChild(h('div', { class: 'row' }, h('button', { class: 'b x', type: 'button', onclick: function () { s.floorKind = 'neon'; s.floorC1 = ''; s.floorC2 = ''; s.floorY = 440; s.floorImg = null; s.floorAnim = 'none'; touch(); renderMG(); } }, 'Ripristina pavimento originale')));
         }
         // dialoghi
+        box.appendChild(h('h2', { text: 'Danni' }));
+        box.appendChild(h('div', { class: 'note', text: 'Quanto perde il giocatore (percentuale della vita) quando sbaglia una nota, non ne prende una o prende una mina. 100 = sconfitta immediata.' }));
+        s.dmg = Object.assign({ ghost: 4, miss: 3, mine: 8 }, s.dmg || {});
+        box.appendChild(h('div', { class: 'grid' }, fNum('Nota sbagliata (%)', s.dmg, 'ghost', 0, 100, 1), fNum('Nota mancata (%)', s.dmg, 'miss', 0, 100, 1), fNum('Mina (%)', s.dmg, 'mine', 0, 100, 1)));
+        box.appendChild(h('h2', { text: 'Percorso delle note' }));
+        box.appendChild(h('div', { class: 'note', text: 'Le note si muovono e disegnano il loro giro mentre cadono: onda, cerchio o zigzag. L\'ampiezza regola quanto si spostano.' }));
+        box.appendChild(h('div', { class: 'grid' }, fSel('Percorso', s, 'npath', [['none', 'Dritto'], ['wave', 'Onda'], ['circle', 'Cerchio'], ['zigzag', 'Zigzag']]), fNum('Ampiezza', s, 'namp', 0, 3, .1)));
+        box.appendChild(h('h2', { text: 'Tasti delle frecce' }));
+        box.appendChild(h('div', { class: 'note', text: 'Scegli i quattro tasti da usare in partita per le frecce sinistra, giu, su, destra.' }));
+        box.appendChild(h('div', { class: 'grid' }, keySel(s, 0, 'Freccia sinistra'), keySel(s, 1, 'Freccia giu'), keySel(s, 2, 'Freccia su'), keySel(s, 3, 'Freccia destra')));
         box.appendChild(h('h2', { text: 'Dialoghi prima di partire' }));
         box.appendChild(h('div', { class: 'note', text: 'Le battute compaiono prima della canzone. Si avanza con INVIO o toccando, ESC le salta.' }));
         s.dialogue.forEach(function (d, i) { return box.appendChild(h('div', { class: 'ev', style: 'grid-template-columns:150px 1fr auto' }, fSel('Chi parla', d, 'who', [['opp', 'Avversario'], ['player', 'Player 1']]), fText('Testo', d, 'text'), h('button', { class: 'b x sm', type: 'button', onclick: function () { s.dialogue.splice(i, 1); touch(); renderMG(); } }, '✕'))); });
@@ -5449,6 +5511,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 touch();
                 renderMG();
             } }, '+ Aggiungi foto o video al filmato'));
+        box.appendChild(endFilmEditor(s));
         // eventi
         box.appendChild(h('h2', { text: 'Eventi durante la canzone' }));
         box.appendChild(h('div', { class: 'note', text: 'Il tempo e in beat: 0 = inizio, i 4 beat del conto alla rovescia sono 0-4, le note iniziano al beat 8. Cambio personaggio, flash, velocita delle note, zoom, scossa, rotazione, scene con foto o video, frecce nascoste, animazioni delle note e filmati a schermo.' }));
@@ -5790,7 +5853,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         return box;
     }
     var FLOORKINDS = [['neon', 'Neon con griglia (classico)'], ['solid', 'Colore pieno'], ['stripes', 'Strisce / assi'], ['checker', 'Scacchi'], ['grid', 'Griglia'], ['image', 'Immagine o disegno']];
-    var HIDEOPTS = [['all', 'Tutta l\'interfaccia'], ['opp', 'Frecce avversario'], ['ply', 'Frecce Player (tutte)'], ['pl0', 'Player: freccia sinistra'], ['pl1', 'Player: freccia giu'], ['pl2', 'Player: freccia su'], ['pl3', 'Player: freccia destra'], ['hp', 'Barra della vita'], ['score', 'Punteggio'], ['judge', 'Giudizi e combo'], ['btn', 'Pulsanti SALTA / ABBASSATI e pausa']];
+    var HIDEOPTS = [['all', 'Tutta l\'interfaccia'], ['opp', 'Frecce avversario'], ['ply', 'Frecce Player (tutte)'], ['pl0', 'Player: freccia sinistra'], ['pl1', 'Player: freccia giu'], ['pl2', 'Player: freccia su'], ['pl3', 'Player: freccia destra'], ['hp', 'Barra della vita'], ['score', 'Punteggio'], ['judge', 'Giudizi e combo'], ['btn', 'Pulsanti SALTA / ABBASSATI e pausa'], ['notes', 'Note'], ['bar', 'Barra in alto (vita, punteggio, giudizi, pulsanti)']];
     function eventRow(s, e, i) {
         var row = h('div', { class: 'ev' });
         row.appendChild(fNum('Beat', e, 'beat', 0, 999, .5));
@@ -5923,7 +5986,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         row.appendChild(fNum('X', o, 'x', -200, 1160, 5));
         row.appendChild(fNum('Y', o, 'y', -100, 640, 5));
         row.appendChild(fNum('Dimensione', o, 'size', 10, 500, 5));
-        row.appendChild(fSel('Animazione', o, 'anim', [['none', 'Ferma'], ['float', 'Fluttua'], ['spin', 'Gira'], ['bounce', 'Salta a tempo'], ['pulse', 'Pulsa a tempo'], ['drift', 'Scorre']]));
+        row.appendChild(fSel('Animazione', o, 'anim', [['none', 'Ferma'], ['float', 'Fluttua'], ['spin', 'Gira'], ['bounce', 'Salta a tempo'], ['pulse', 'Pulsa a tempo'], ['drift', 'Scorre'], ['roam', 'In giro per la mappa']]));
         row.appendChild(fNum('Beat di inizio', o, 'beat', 0, 999, .5));
         row.appendChild(fNum('Durata (0=sempre)', o, 'dur', 0, 999, .5));
         row.appendChild(fChk('Davanti ai personaggi', o, 'front'));
@@ -5932,6 +5995,45 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         if (o.kind === 'image')
             card.appendChild(h('div', { class: 'slots' }, mediaPicker(function () { return o.src ? o : null; }, function (sp) { return Object.assign(o, sp); }, function () { o.src = ''; }, { size: 96, paint: true })));
         return card;
+    }
+    function keyNames(s) {
+        var d = ['KeyD', 'KeyF', 'KeyJ', 'KeyK'];
+        var k = Array.isArray(s.keys) ? s.keys : d;
+        return k.length === 4 ? k.slice() : d.slice();
+    }
+    function keySel(s, i, label) {
+        var sel = h('select');
+        [['KeyD', 'D'], ['KeyF', 'F'], ['KeyJ', 'J'], ['KeyK', 'K'], ['KeyA', 'A'], ['KeyS', 'S'], ['KeyW', 'W'], ['KeyL', 'L'], ['KeyG', 'G'], ['KeyH', 'H'], ['ArrowLeft', 'Freccia sinistra'], ['ArrowDown', 'Freccia giu'], ['ArrowUp', 'Freccia su'], ['ArrowRight', 'Freccia destra']].forEach(function (k) {
+            var o = h('option', { value: k[0] }, k[1]);
+            sel.appendChild(o);
+        });
+        sel.value = keyNames(s)[i];
+        sel.onchange = function () {
+            var k = keyNames(s);
+            k[i] = sel.value;
+            s.keys = k;
+            touch();
+            renderMG();
+        };
+        return h('label', { class: 'f' }, h('span', { text: label }), sel);
+    }
+    function endFilmEditor(s) {
+        var box = h('div');
+        box.appendChild(h('h2', { text: 'Scena finale (dopo la canzone)' }));
+        box.appendChild(h('div', { class: 'note', text: 'Foto, disegni o video che scorrono dopo l\'ultima nota, prima del riepilogo. Si salta con SALTA, INVIO, ESC o toccando lo schermo. I video fanno sentire anche la loro musica.' }));
+        (s.endFilm || []).forEach(function (f, i) {
+            var card = h('div', { class: 'card' });
+            var row = h('div', { class: 'ev', style: 'grid-template-columns:1fr 120px auto auto auto;align-items:center' });
+            row.appendChild(mediaPicker(function () { return f.img && f.img.src ? f.img : null; }, function (sp) { f.img = Object.assign(f.img || {}, sp); }, function () { f.img = null; }, { label: 'Foto o video', size: 96, paintSize: { w: 960, h: 540, full: true } }));
+            row.appendChild(fNum('Secondi', f, 'sec', .5, 120, .5));
+            row.appendChild(h('button', { class: 'b sm', type: 'button', title: 'Su', onclick: function () { if (i > 0) { var a = s.endFilm[i - 1]; s.endFilm[i - 1] = s.endFilm[i]; s.endFilm[i] = a; touch(); renderMG(); } } }, '▲'));
+            row.appendChild(h('button', { class: 'b sm', type: 'button', title: 'Giu', onclick: function () { if (i < s.endFilm.length - 1) { var a = s.endFilm[i + 1]; s.endFilm[i + 1] = s.endFilm[i]; s.endFilm[i] = a; touch(); renderMG(); } } }, '▼'));
+            row.appendChild(h('button', { class: 'b x sm', type: 'button', onclick: function () { s.endFilm.splice(i, 1); touch(); renderMG(); } }, '✕'));
+            card.appendChild(row);
+            box.appendChild(card);
+        });
+        box.appendChild(h('button', { class: 'b', type: 'button', onclick: function () { s.endFilm = s.endFilm || []; s.endFilm.push({ img: null, sec: 2.5 }); touch(); renderMG(); } }, '+ Aggiungi foto o video alla scena finale'));
+        return box;
     }
     function testSong() {
         if (!validateMod(MG.mod))
@@ -6763,7 +6865,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         u.hidAll = u.hidAll || {};
         box.appendChild(h('h2', { text: 'Nascondi sempre (per tutta la mod)' }));
         box.appendChild(h('div', { class: 'note', text: 'Spunta quello che NON vuoi vedere mai nel gioco. Per nasconderlo solo a tratti usa l\'evento "Nascondi / mostra interfaccia" nella scheda Scene ed eventi.' }));
-        box.appendChild(h('div', { class: 'grid' }, [['opp', 'Frecce avversario'], ['ply', 'Frecce Player'], ['hp', 'Barra della vita'], ['score', 'Punteggio'], ['judge', 'Giudizi e combo'], ['btn', 'Pulsanti SALTA / ABBASSATI e pausa'], ['oppc', 'Personaggio avversario'], ['plyc', 'Personaggio Player']].map(function (a) { return fChk(a[1], u.hidAll, a[0], function () { }); })));
+        box.appendChild(h('div', { class: 'grid' }, [['opp', 'Frecce avversario'], ['ply', 'Frecce Player'], ['hp', 'Barra della vita'], ['score', 'Punteggio'], ['judge', 'Giudizi e combo'], ['btn', 'Pulsanti SALTA / ABBASSATI e pausa'], ['oppc', 'Personaggio avversario'], ['plyc', 'Personaggio Player'], ['notes', 'Note'], ['bar', 'Barra in alto (vita, punteggio, giudizi, pulsanti)']].map(function (a) { return fChk(a[1], u.hidAll, a[0], function () { }); })));
         box.appendChild(h('h2', { text: 'Colori' }));
         var pc = function (label, k) { return h('label', { class: 'f' }, h('span', { text: label }), h('input', { type: 'color', value: uiv(k), oninput: function (e) { u[k] = e.target.value; touch(); } })); };
         box.appendChild(h('div', { class: 'grid' }, pc('Barra vita: lato avversario', 'hb1'), pc('Barra vita: lato Player 1', 'hb2'), pc('Colore del testo', 'text'), h('label', { class: 'f' }, h('span', { text: 'Opacita pannelli delle frecce' }), h('input', { type: 'range', min: 0, max: .6, step: .02, value: uiv('panel'), oninput: function (e) { u.panel = parseFloat(e.target.value); touch(); } }))));
@@ -7094,7 +7196,10 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                         icon: b.mod.icon || '',
                         cover: b.mod.cover || '',
                         size: blob.size,
-                        storageId: up.storageId
+                        storageId: up.storageId,
+                        copiedFromId: m.originId || '',
+                        copiedFromName: m.originName || '',
+                        copiedFromBy: m.originBy || ''
                     })
                 });
             }).then(function (r) {
@@ -7115,13 +7220,159 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             MG.pubBtn.disabled = false;
         });
     }
+    function hubName() {
+        if (MG.hubMe)
+            return MG.hubMe;
+        var n = '';
+        try { n = (localStorage.getItem('br_pubname') || '').trim(); } catch (e) { }
+        if (!n) {
+            n = (window.prompt('Scrivi il tuo nome:', '') || '').trim().slice(0, 80);
+            if (n) { try { localStorage.setItem('br_pubname', n); } catch (e) { } }
+        }
+        MG.hubMe = n;
+        return n;
+    }
+    function hubGoto(id) {
+        if (!id)
+            return;
+        var sel = '.hubcard[data-id="' + id + '"]';
+        var card = document.querySelector(sel);
+        if (!card && MG.hubSearch && MG.hubSearch.value) {
+            MG.hubSearch.value = '';
+            renderHubList();
+            card = document.querySelector(sel);
+        }
+        if (!card) {
+            toast('La mod originale non e piu nell\'archivio');
+            return;
+        }
+        try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { card.scrollIntoView(); }
+        card.style.boxShadow = '0 0 0 3px #ffe14a';
+        setTimeout(function () { card.style.boxShadow = ''; }, 2600);
+        toast('Mod originale trovata');
+    }
+    function hubVote(m, value, like, dislike) {
+        var voter = hubName();
+        if (!voter) {
+            toast('Scrivi il tuo nome per votare');
+            return;
+        }
+        like.disabled = true;
+        dislike.disabled = true;
+        fetch(MODHUB + '/api/mods/vote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: m.id, voter: voter, value: value }) }).then(function (r) {
+            return r.json().then(function (d) { if (!r.ok)
+                throw new Error(d.error || 'Voto non riuscito'); return d; });
+        }).then(function (d) {
+            m.likes = d.likes;
+            m.dislikes = d.dislikes;
+            m.myVote = d.myVote;
+            like.textContent = '👍 ' + d.likes;
+            dislike.textContent = '👎 ' + d.dislikes;
+            like.classList.toggle('pri', d.myVote === 1);
+            dislike.classList.toggle('pri', d.myVote === -1);
+        }).catch(function (e) { toast(e.message); }).finally(function () { like.disabled = false; dislike.disabled = false; });
+    }
+    function hubDelete(m, card, btn) {
+        var me = hubName();
+        if (!me) {
+            toast('Scrivi il tuo nome per eliminare');
+            return;
+        }
+        if (!window.confirm('Eliminare la mod "' + (m.name || 'mod') + '" dall\'archivio?'))
+            return;
+        btn.disabled = true;
+        btn.textContent = 'Elimino...';
+        fetch(MODHUB + '/api/mods/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: m.id, by: me }) }).then(function (r) {
+            return r.json().then(function (d) { if (!r.ok)
+                throw new Error(d.error || 'Eliminazione non riuscita'); return d; });
+        }).then(function () {
+            MG.hubMods = (MG.hubMods || []).filter(function (x) { return x.id !== m.id; });
+            card.remove();
+            toast('Mod eliminata');
+        }).catch(function (e) { btn.disabled = false; btn.textContent = 'Elimina'; toast(e.message); });
+    }
+    function hubReport(m, btn) {
+        var reason = window.prompt('Perche segnali "' + (m.name || 'questa mod') + '"?', '');
+        if (!reason || !reason.trim())
+            return;
+        btn.disabled = true;
+        enrichReport(m, reason.trim(), btn);
+    }
+    function enrichReport(m, reason, btn) {
+        var who = MG.hubMe || 'Anonimo';
+        fetch(MODHUB + '/api/mods/report', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: m.id, reporter: who, reason: reason }) }).then(function (r) {
+            return r.json().then(function (d) { if (!r.ok)
+                throw new Error(d.error || 'Segnalazione non riuscita'); return d; });
+        }).then(function () { toast('Segnalazione inviata'); btn.textContent = 'Segnalata'; }).catch(function (e) { btn.disabled = false; toast(e.message); });
+    }
+    function hubCommentsLoad(m, panel) {
+        panel.textContent = 'Carico i commenti...';
+        fetch(MODHUB + '/api/comments?modId=' + encodeURIComponent(m.id)).then(function (r) {
+            return r.json().then(function (d) { if (!r.ok)
+                throw new Error(d.error || 'Commenti non disponibili'); return d; });
+        }).then(function (d) { hubCommentsRender(m, panel, d.comments || []); }).catch(function (e) { panel.textContent = e.message; });
+    }
+    function hubCommentsRender(m, panel, comments) {
+        panel.textContent = '';
+        var list = h('div');
+        var draw = function () {
+            list.textContent = '';
+            if (!comments.length)
+                list.appendChild(h('div', { class: 'note', text: 'Nessun commento.' }));
+            comments.forEach(function (c) {
+                var row = h('div', { style: 'padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07)' }, h('b', { text: c.author + ': ' }), h('span', { text: c.text }));
+                var me = MG.hubMe;
+                if (me && (c.author === me || m.publishedBy === me || m.createdBy === me)) {
+                    var del = h('button', { class: 'b x sm', type: 'button', style: 'margin-left:8px' }, '✕');
+                    del.onclick = function () { hubCommentDelete(m, panel, c, del); };
+                    row.appendChild(del);
+                }
+                list.appendChild(row);
+            });
+        };
+        draw();
+        var input = h('input', { type: 'text', maxlength: '800', placeholder: 'Scrivi un commento...', style: 'flex:1;min-width:150px' });
+        var send = h('button', { class: 'b pri', type: 'button' }, 'Invia');
+        send.onclick = function () {
+            var text = input.value.trim();
+            if (!text)
+                return;
+            var author = hubName();
+            if (!author)
+                return;
+            send.disabled = true;
+            fetch(MODHUB + '/api/comments', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ modId: m.id, author: author, text: text }) }).then(function (r) {
+                return r.json().then(function (d) { if (!r.ok)
+                    throw new Error(d.error || 'Commento non riuscito'); return d; });
+            }).then(function (d) {
+                comments.push({ id: d.id, author: author, text: text });
+                input.value = '';
+                draw();
+                toast('Commento aggiunto');
+            }).catch(function (e) { toast(e.message); }).finally(function () { send.disabled = false; });
+        };
+        panel.appendChild(list);
+        panel.appendChild(h('div', { class: 'row', style: 'margin-top:8px' }, input, send));
+    }
+    function hubCommentDelete(m, panel, c, btn) {
+        var me = hubName();
+        if (!me)
+            return;
+        btn.disabled = true;
+        fetch(MODHUB + '/api/comments/delete', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: c.id, by: me }) }).then(function (r) {
+            return r.json().then(function (d) { if (!r.ok)
+                throw new Error(d.error || 'Eliminazione non riuscita'); return d; });
+        }).then(function () { hubCommentsLoad(m, panel); toast('Commento eliminato'); }).catch(function (e) { btn.disabled = false; toast(e.message); });
+    }
     function openHub() {
         if (!MG.hub)
             return;
         MG.hub.hidden = false;
+        MG.hubMe = (function () { try { return (localStorage.getItem('br_pubname') || '').trim(); } catch (e) { return ''; } })();
         MG.hubList.textContent = 'Carico le mod...';
-        fetch(MODHUB + '/api/mods').then(function (r) { return r.json(); }).then(function (d) {
+        fetch(MODHUB + '/api/mods?voter=' + encodeURIComponent(MG.hubMe || '')).then(function (r) { return r.json(); }).then(function (d) {
             MG.hubMods = (d && d.mods) || [];
+            if (MG.hubGoto) { var gid = MG.hubGoto; MG.hubGoto = null; setTimeout(function () { hubGoto(gid); }, 40); }
             renderHubList();
         }).catch(function () {
             MG.hubMods = [];
@@ -7154,7 +7405,36 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         btn.onclick = function () { hubInstall(m, btn); };
         var icon = h('img', { class: 'icon', src: m.icon || DEFAULT_MOD_ICON, alt: 'Icona di ' + (m.name || 'mod'), loading: 'lazy' });
         var head = h('div', { class: 'head' }, icon, h('div', { class: 'main' }, h('h3', { text: m.name || 'Mod' }), h('div', { class: 'meta ver', text: meta }), m.description ? h('div', { class: 'note', text: m.description }) : null, h('div', { class: 'note', text: fmtSize(m.size) })), btn);
-        return h('div', { class: 'hubcard' }, m.cover ? h('img', { class: 'cover', src: m.cover, alt: 'Immagine di ' + (m.name || 'mod'), loading: 'lazy' }) : null, head);
+        var card = h('div', { class: 'hubcard', 'data-id': m.id }, m.cover ? h('img', { class: 'cover', src: m.cover, alt: 'Immagine di ' + (m.name || 'mod'), loading: 'lazy' }) : null, head);
+        var actions = h('div', { class: 'row', style: 'margin-top:8px;flex-wrap:wrap;gap:8px;width:100%' });
+        var like = h('button', { class: 'b' + (m.myVote === 1 ? ' pri' : ''), type: 'button' }, '👍 ' + (m.likes || 0));
+        var dislike = h('button', { class: 'b' + (m.myVote === -1 ? ' pri' : ''), type: 'button' }, '👎 ' + (m.dislikes || 0));
+        like.onclick = function () { hubVote(m, 1, like, dislike); };
+        dislike.onclick = function () { hubVote(m, -1, like, dislike); };
+        actions.appendChild(like);
+        actions.appendChild(dislike);
+        var cbtn = h('button', { class: 'b', type: 'button' }, '💬 Commenti');
+        var panel = h('div', { hidden: true, style: 'margin-top:8px;border-top:1px solid rgba(255,255,255,.12);padding-top:8px;width:100%' });
+        cbtn.onclick = function () { if (panel.hidden) { panel.hidden = false; hubCommentsLoad(m, panel); } else
+            panel.hidden = true; };
+        actions.appendChild(cbtn);
+        var rbtn = h('button', { class: 'b x', type: 'button' }, '⚑ Segnala');
+        rbtn.onclick = function () { hubReport(m, rbtn); };
+        actions.appendChild(rbtn);
+        if (m.copiedFromId) {
+            var obtn = h('button', { class: 'b', type: 'button' }, '↩ Vai alla mod copiata');
+            obtn.onclick = function () { hubGoto(m.copiedFromId); };
+            actions.appendChild(obtn);
+            card.appendChild(h('div', { class: 'note', style: 'margin:6px 0 0', text: 'Copiata da ' + (m.copiedFromName || 'un\'altra mod') + (m.copiedFromBy ? ' di ' + m.copiedFromBy : '') }));
+        }
+        if (MG.hubMe && m.publishedBy === MG.hubMe) {
+            var dbtn = h('button', { class: 'b x', type: 'button' }, 'Elimina');
+            dbtn.onclick = function () { hubDelete(m, card, dbtn); };
+            actions.appendChild(dbtn);
+        }
+        card.appendChild(actions);
+        card.appendChild(panel);
+        return card;
     }
     function hubInstall(m, btn) {
         btn.disabled = true;
@@ -7169,6 +7449,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             b.mod.createdBy = m.createdBy || b.mod.createdBy || b.mod.author || m.author || '';
             b.mod.publishedBy = m.publishedBy || b.mod.publishedBy || '';
             b.mod.hubId = m.id;
+            b.mod.originId = m.id;
+            b.mod.originName = m.name || '';
+            b.mod.originBy = m.publishedBy || m.createdBy || '';
             if (!b.mod.author)
                 b.mod.author = m.author || b.mod.createdBy || '';
             if (!b.mod.name)
@@ -9604,11 +9887,23 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 break;
             if (n.gone)
                 continue;
-            if (n.who ? (hP || hid('pl' + n.lane)) : hO)
+            if (hid('notes') || (n.who ? (hP || hid('pl' + n.lane)) : hO))
                 continue;
             var x = (n.who ? PX0 : OX0) + n.lane * LANE_W + LANE_W / 2, active = n.holding || n.ohold;
             var fx = (r.nfx && st < r.nfx.until && (r.nfx.who === 'both' || (r.nfx.who === 'ply' ? n.who : !n.who))) ? r.nfx : null;
             var fdx = 0, fdy = 0, fro = 0, fsc = 1;
+            var np = r.sg.npath, na = r.sg.namp == null ? 1 : Math.max(0, +r.sg.namp);
+            if (np && np !== 'none') {
+                var nph = Math.max(0, off) * .02 + st * 2.2;
+                if (np === 'wave')
+                    fdx += Math.sin(nph) * 26 * na;
+                else if (np === 'circle') {
+                    fdx += Math.cos(nph) * 28 * na;
+                    fdy += Math.sin(nph) * 22 * na;
+                }
+                else if (np === 'zigzag')
+                    fdx += (((nph * 1.4) % 2 + 2) % 2 - 1) * 34 * na;
+            }
             if (fx) {
                 var famp = fx.amp == null ? 1 : fx.amp, fy = rY + sgn * off;
                 if (fx.kind === 'wave')
@@ -9653,7 +9948,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 arrow(x + fdx, y + fdy, 25 * fsc, n.lane, COLORS[n.lane], '#fff', n.who ? 1 : .8, n.kind);
             g.restore();
         }
-        var hJ = hid('judge');
+        var hJ = hid('bar') || hid('judge');
         if (!hJ)
             drawPops(r, st);
         if (!hJ && r.combo >= 2) {
@@ -9689,7 +9984,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             by += (Math.random() - .5) * 5;
         }
         var hurting = st - r.hurtT >= 0 && st - r.hurtT < .5;
-        if (!hid('hp')) {
+        if (!hid('bar') && !hid('hp')) {
             var px = healthBar({ x: bx, y: by, w: bw, h: bh, style: UI.hbStyle, c1: UI.hb1, c2: UI.hb2, frame: UI.hbFrame, icons: UI.hbIcons, imgs: UI.hbImg, health: r.health, hurt: hurting, ib: pulse * 3, hurtA: (st - r.hurtT >= 0 && st - r.hurtT < .25) ? .6 * (1 - (st - r.hurtT) / .25) : 0 });
             try {
                 for (var _c = __values(r.dmg), _d = _c.next(); !_d.done; _d = _c.next()) {
@@ -9712,12 +10007,12 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             }
         }
         var acc = accOf(r.c, r.miss);
-        if (!hid('score'))
+        if (!hid('bar') && !hid('score'))
             txt('Punti ' + r.score + '   |   ' + JUDGE.miss + ' ' + r.miss + (r.ghost ? '   |   ' + JUDGE.ghost.replace(/!$/, '') + ' ' + r.ghost : '') + '   |   Precisione ' + acc + '%', UI.scX, scYf(), 14, UI.text, 'center', true);
         txt(MODCFG.weekTitle + '  -  ' + (r.i + 1) + '/' + SONGS.length + '  ' + sg.name + '  vs  ' + sg.oppName, W / 2, by0 > H / 2 ? 20 : H - 14, 15, UI.text, 'center', true);
         if (r.bot && Math.sin(clock() * 5) > -.3)
             txt(PREV.on ? 'BOT PLAY  -  anteprima' : 'BOT PLAY  -  record non salvati', W / 2, by0 > H / 2 ? 70 : 470, 16, '#ffe14a', 'center', true);
-        if (!hid('btn')) {
+        if (!hid('bar') && !hid('btn')) {
             g.fillStyle = 'rgba(255,255,255,.7)';
             g.fillRect(918, 14, 6, 22);
             g.fillRect(930, 14, 6, 22);
@@ -10511,7 +10806,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     idbGet('installed').then(function (m) { if (m && !MODACTIVE)
         applyMod(m); }).catch(function () { });
     try {
-        window.__br = { startPreview: startPreview, endPreview: endPreview, dodge: dodge, PREV: PREV, songFromMod: songFromMod, normMod: normMod, get JUDGE() { return JUDGE; }, get state() { return state; }, set state(v) { state = v; }, get run() { return run; }, SONGS: SONGS, applyMod: applyMod, opts: opts, press: press, startFree: startFree, get UI() { return UI; }, get MODCFG() { return MODCFG; }, get MG() { return MG; }, get NOTE() { return NOTE; }, get COLORS() { return COLORS; }, get FILM() { return FILM; }, idbGet: idbGet, playCustom: playCustom, sndBuf: sndBuf, SBUF: SBUF, specUrl: specUrl, openCursorPoint: openCursorPoint, ac: ac, get AC() { return AC; }, get OUT() { return OUT; }, set OUT(v) { OUT = v; } };
+        window.__br = { startPreview: startPreview, endPreview: endPreview, dodge: dodge, PREV: PREV, songFromMod: songFromMod, normMod: normMod, doMiss: doMiss, ghost: ghost, songDone: songDone, filmTick: filmTick, finishFilm: finishFilm, openHub: openHub, buildMG: buildMG, get JUDGE() { return JUDGE; }, get state() { return state; }, set state(v) { state = v; }, get run() { return run; }, SONGS: SONGS, applyMod: applyMod, opts: opts, press: press, startFree: startFree, get UI() { return UI; }, get MODCFG() { return MODCFG; }, get MG() { return MG; }, get NOTE() { return NOTE; }, get COLORS() { return COLORS; }, get FILM() { return FILM; }, idbGet: idbGet, playCustom: playCustom, sndBuf: sndBuf, SBUF: SBUF, specUrl: specUrl, openCursorPoint: openCursorPoint, ac: ac, get AC() { return AC; }, get OUT() { return OUT; }, set OUT(v) { OUT = v; } };
     }
     catch (e) { }
     try {
