@@ -7305,45 +7305,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             toast('Mod eliminata');
         }).catch(function (e) { btn.disabled = false; btn.textContent = 'Elimina'; toast(e.message); });
     }
-    function hubSendReportMail(info) {
-        return new Promise(function (resolve) {
-            var frame = document.createElement('iframe');
-            frame.name = 'brreportmail';
-            frame.style.display = 'none';
-            document.body.appendChild(frame);
-            var form = document.createElement('form');
-            form.method = 'POST';
-            form.action = 'https://formsubmit.co/francypanda2000@gmail.com';
-            form.target = 'brreportmail';
-            form.style.display = 'none';
-            var fields = {
-                _subject: 'Segnalazione Beat Rumble: ' + (info.mod || 'mod'),
-                _template: 'table',
-                _captcha: 'false',
-                _next: location.href.split('#')[0],
-                email: 'francypanda2000@gmail.com',
-                mod: info.mod || 'Mod',
-                category: info.category || 'Altro',
-                description: info.reason || '',
-                reporter: info.reporter || 'Anonimo',
-                decide_link: info.decideUrl || ''
-            };
-            Object.keys(fields).forEach(function (k) {
-                var input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = k;
-                input.value = fields[k];
-                form.appendChild(input);
-            });
-            document.body.appendChild(form);
-            try { form.submit(); } catch (e) { }
-            setTimeout(function () { resolve(true); }, 1200);
-            setTimeout(function () { form.remove(); frame.remove(); }, 20000);
-        });
-    }
     function hubReportOpen(m, panel) {
         panel.textContent = '';
-        panel.appendChild(h('div', { class: 'note', text: 'Scegli il motivo e descrivi il problema. La segnalazione arriva a francypanda2000@gmail.com.' }));
+        panel.appendChild(h('div', { class: 'note', text: 'Scegli il motivo e descrivi il problema. La segnalazione arriva all\'inbox privata del creatore.' }));
         var sel = h('select', { style: 'max-width:240px' });
         [['Insulto', 'Insulto'], ['Razzismo', 'Razzismo'], ['Contenuti 18+', 'Contenuti 18+'], ['Truffe', 'Truffe'], ['Spam', 'Spam'], ['Altro', 'Altro']].forEach(function (c) {
             sel.appendChild(h('option', { value: c[0] }, c[1]));
@@ -7367,17 +7331,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 send.textContent = 'Segnalata';
                 area.disabled = true;
                 sel.disabled = true;
-                if (d.emailed) {
-                    msg.textContent = 'Segnalazione inviata a francypanda2000@gmail.com.';
-                    return;
-                }
-                var info = { mod: m.name || 'Mod', category: sel.value, reason: reason, reporter: MG.hubMe || 'Anonimo', decideUrl: d.decideUrl || '' };
-                var mail = 'mailto:francypanda2000@gmail.com?subject=' + encodeURIComponent('Segnalazione Beat Rumble: ' + info.mod) + '&body=' + encodeURIComponent('Mod: ' + info.mod + '\nCategoria: ' + info.category + '\nProblema: ' + info.reason + '\nSegnalato da: ' + info.reporter + '\n\nDecisione: ' + info.decideUrl);
-                msg.textContent = 'Segnalazione salvata. Invio l\'email...';
-                hubSendReportMail(info).then(function () {
-                    msg.textContent = 'Segnalazione inviata a francypanda2000@gmail.com. Se non arriva, controlla l\'attivazione FormSubmit o usa il pulsante qui sotto.';
-                    panel.appendChild(h('a', { class: 'b', href: mail, style: 'display:inline-block;margin-top:6px;text-decoration:none' }, 'Apri email di segnalazione'));
-                });
+                msg.textContent = 'Segnalazione inviata. Il creatore la vedrà nell\'inbox delle segnalazioni.';
             }).catch(function (e) {
                 send.disabled = false;
                 msg.textContent = e.message;
