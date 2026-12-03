@@ -3942,7 +3942,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     var CHARDEF = function () { return ({ id: 'c' + Date.now().toString(36) + Math.floor(Math.random() * 9999), name: 'Nuovo personaggio', sprites: {}, anims: {}, voice: { sing: { kind: 'default' }, hit: { kind: 'default' }, miss: { kind: 'default' } }, scale: 1, ox: 0, oy: 0, height: 300, flip: false, idleAnim: 'bounce', pressAnim: 'shift', pix: false }); };
     function songDefaults() {
         return { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 99999), name: 'Nuova canzone', opp: 'lumi', pl: '', film: [], endFilm: [], dmg: { ghost: 4, miss: 3, mine: 8 }, keys: ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], npath: 'none', namp: 1, cd: 4, mWhen: 'auto', vWhen: 'via', bpm: 120, root: 57, prog: 0, kick: 1, p8: .6, p16: .1, pj: .05, mut: .15, cycles: 6, speed: 440, pen: .055, arp: true, seed: Math.floor(Math.random() * 99999), zoom: 1, notes: null,
-            bg: { kind: 'preset', preset: 'aurora', c1: '#10063a', c2: '#ff4fa3', src: '', type: 'image', key: { on: false, color: '#ffffff', tol: 60 }, anim: 'none' }, dialogue: [], events: [], objects: [], floor: true, chartOn: true, chart: [], endBeat: 0, audioMode: 'synth', audio: { src: '', name: '', vol: .9, start: 0 }, music: null, ph: 0, pheal: 0, pmine: 0, heal: .1, hitTone: false, oppTone: false, advO: 0, advP: 0, advT: .35, floorKind: 'neon', floorAnim: 'none', floorC1: '', floorC2: '', floorY: 440, floorImg: null };
+            bg: { kind: 'preset', preset: 'aurora', c1: '#10063a', c2: '#ff4fa3', src: '', type: 'image', key: { on: false, color: '#ffffff', tol: 60 }, anim: 'none' }, dialogue: [], events: [], objects: [], floor: true, chartOn: true, chart: [], endBeat: 0, audioMode: 'synth', audio: { src: '', name: '', vol: .9, start: 0 }, music: null, ph: 0, pheal: 0, pmine: 0, heal: .1, hitTone: false, oppTone: false, advO: 0, advOFrom: 0, advOTo: 0, advP: 0, advT: .35, floorKind: 'neon', floorAnim: 'none', floorC1: '', floorC2: '', floorY: 440, floorImg: null };
     }
     function cloneNoteStyle(n) {
         n = n && typeof n === 'object' ? n : {};
@@ -4042,7 +4042,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             dialogue: (s.dialogue || []).filter(function (d) { return d && d.text; }), events: s.events || [], objects: s.objects || [], zoom: s.zoom || 1, endFilm: Array.isArray(s.endFilm) ? s.endFilm : [], dmg: Object.assign({ ghost: 4, miss: 3, mine: 8 }, s.dmg || {}), keys: Array.isArray(s.keys) && s.keys.length === 4 ? s.keys.slice() : ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], npath: s.npath || 'none', namp: s.namp == null ? 1 : s.namp,
             code: gatherCode(m, s), floor: s.floor !== false, chartOn: true, chart: s.chart || [], endBeat: +s.endBeat || 0, audioMode: s.audioMode || 'synth', audio: s.audio || null,
             music: (s.audioMode === 'maker' && s.music) ? Object.assign({}, s.music, { on: true }) : null,
-            ph: +s.ph || 0, pheal: +s.pheal || 0, pmine: +s.pmine || 0, heal: s.heal == null ? .1 : +s.heal, hitTone: !!s.hitTone, oppTone: !!s.oppTone, advO: +s.advO || 0, advP: +s.advP || 0, advT: +s.advT || .35, floorKind: s.floorKind || 'neon', floorAnim: s.floorAnim || 'none', floorC1: s.floorC1 || '', floorC2: s.floorC2 || '', floorY: s.floorY == null ? 440 : Math.max(300, Math.min(510, +s.floorY || 440)), floorImg: s.floorImg || null };
+            ph: +s.ph || 0, pheal: +s.pheal || 0, pmine: +s.pmine || 0, heal: s.heal == null ? .1 : +s.heal, hitTone: !!s.hitTone, oppTone: !!s.oppTone, advO: +s.advO || 0, advOFrom: +s.advOFrom || 0, advOTo: +s.advOTo || 0, advP: +s.advP || 0, advT: +s.advT || .35, floorKind: s.floorKind || 'neon', floorAnim: s.floorAnim || 'none', floorC1: s.floorC1 || '', floorC2: s.floorC2 || '', floorY: s.floorY == null ? 440 : Math.max(300, Math.min(510, +s.floorY || 440)), floorImg: s.floorImg || null };
     }
     function preloadMod(m) {
         var all = [];
@@ -5446,7 +5446,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         box.appendChild(h('h2', { text: 'Sfondo' }));
         var bg = s.bg;
         box.appendChild(h('h2', { text: 'Movimento dei personaggi' }));
-        box.appendChild(h('div', { class: 'grid' }, fNum('L\'avversario AVANZA quando preme una nota (pixel, 0 = fermo, negativo = indietreggia)', s, 'advO', -300, 420, 5), fNum('Il Player AVANZA quando colpisce una nota (pixel, 0 = fermo)', s, 'advP', -300, 420, 5), fNum('Tempo per tornare indietro (secondi)', s, 'advT', .1, 3, .05)));
+        box.appendChild(h('div', { class: 'note', text: 'Avversario: se il valore e 0 l\'effetto e disattivato. Metti quanti pixel deve avanzare quando prende una nota, poi scegli da quale beat parte e a quale beat si spegne (0 = dall\'inizio / fino alla fine).' }));
+        box.appendChild(h('div', { class: 'grid' }, fNum('L\'avversario AVANZA quando prende una nota (pixel; 0 = disattivato, negativo = indietreggia)', s, 'advO', -300, 420, 5), fNum('Attivo dal beat (0 = inizio canzone)', s, 'advOFrom', 0, 2000, 1), fNum('Si disattiva al beat (0 = fino alla fine)', s, 'advOTo', 0, 2000, 1), fNum('Il Player AVANZA quando colpisce una nota (pixel, 0 = fermo)', s, 'advP', -300, 420, 5), fNum('Tempo per tornare indietro (secondi)', s, 'advT', .1, 3, .05)));
         box.appendChild(h('div', { class: 'grid' }, fSel('Tipo di sfondo', bg, 'kind', [['preset', 'Scena animata'], ['color', 'Colore sfumato'], ['image', 'Immagine o disegno'], ['video', 'Video']], false, renderMG), bg.kind === 'preset' ? fSel('Scena', bg, 'preset', BGPRESETS.map(function (p) { return [p, p === 'none' ? 'Nessuna' : p]; })) : null, fColor('Colore 1', bg, 'c1'), fColor('Colore 2', bg, 'c2'), (bg.kind === 'image' || bg.kind === 'video') ? fSel('Animazione sfondo', bg, 'anim', [['none', 'Ferma'], ['pan', 'Scorre'], ['zoom', 'Zoom lento'], ['pulse', 'Pulsa a tempo']]) : null, bg.kind === 'video' ? fSel('Il video parte', s, 'vWhen', [['via', 'Al VIA'], ['start', "All'inizio (prima del conto alla rovescia)"]]) : null));
         if (bg.kind === 'image' || bg.kind === 'video') {
             box.appendChild(h('div', { class: 'slots' }, mediaPicker(function () { return bg.src ? bg : null; }, function (sp) { return Object.assign(bg, sp); }, function () { bg.src = ''; }, { label: 'Sfondo (carica o disegna)', size: 140, paintSize: { w: 960, h: 540, full: true } })));
@@ -9619,7 +9620,9 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             return 0; var a = st - p.t, T = sg.advT || .35; if (a < 0 || a >= T)
             return 0; var u = a / T; return d * (u < .15 ? u / .15 : 1 - (u - .15) / .85); };
         var cOX = UI.chOX == null ? 250 : UI.chOX, cOY = UI.chOY == null ? 478 : UI.chOY, cPX = UI.chPX == null ? 715 : UI.chPX, cPY = UI.chPY == null ? 478 : UI.chPY;
-        var ox0 = cOX + lung(rs && rs.opp, sg.advO), px0 = cPX - lung(rs && rs.ply, sg.advP);
+        var advOFrom = +sg.advOFrom || 0, advOTo = +sg.advOTo || 0;
+        var advOOn = beat >= advOFrom && (!advOTo || beat < advOTo);
+        var ox0 = cOX + lung(rs && rs.opp, advOOn ? sg.advO : 0), px0 = cPX - lung(rs && rs.ply, sg.advP);
         if (floorOn) {
             ell(ox0, cOY + 2, 90, 10, 'rgba(0,0,0,.35)');
             ell(px0, cPY + 2, 60, 9, 'rgba(0,0,0,.35)');
