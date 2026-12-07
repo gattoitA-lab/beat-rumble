@@ -2374,13 +2374,15 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
         if (state === 'playing' && run) {
             var kl = (run.keys || []).indexOf(c);
+            if (kl < 0 && c in KEYMAP)
+                kl = KEYMAP[c];
             if (kl >= 0) {
                 e.preventDefault();
                 if (!e.repeat) { ac(); press(kl); }
                 return;
             }
         }
-        if (c in KEYMAP && !(run && run.keys)) {
+        if (c in KEYMAP && state !== 'playing') {
             e.preventDefault();
             if (!e.repeat) {
                 ac();
@@ -2418,11 +2420,13 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         }
     }
     function onKeyUp(e) {
-        if (state === 'playing' && run && run.keys) {
-            var kl = run.keys.indexOf(e.code);
+        if (state === 'playing' && run) {
+            var kl = (run.keys || []).indexOf(e.code);
+            if (kl < 0 && e.code in KEYMAP)
+                kl = KEYMAP[e.code];
             if (kl >= 0) { release(kl); return; }
         }
-        if (e.code in KEYMAP && !(run && run.keys))
+        if (e.code in KEYMAP && state !== 'playing')
             release(KEYMAP[e.code]);
     }
     addEventListener('keydown', onKeyDown);
@@ -5470,7 +5474,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         box.appendChild(h('div', { class: 'note', text: 'Le note si muovono e disegnano il loro giro mentre cadono: onda, cerchio o zigzag. L\'ampiezza regola quanto si spostano.' }));
         box.appendChild(h('div', { class: 'grid' }, fSel('Percorso', s, 'npath', [['none', 'Dritto'], ['wave', 'Onda'], ['circle', 'Cerchio'], ['zigzag', 'Zigzag']]), fNum('Ampiezza', s, 'namp', 0, 3, .1)));
         box.appendChild(h('h2', { text: 'Tasti delle frecce' }));
-        box.appendChild(h('div', { class: 'note', text: 'Scegli i quattro tasti da usare in partita per le frecce sinistra, giu, su, destra.' }));
+        box.appendChild(h('div', { class: 'note', text: 'Scegli i quattro tasti da usare in partita per le frecce sinistra, giu, su, destra. Funzionano sempre anche le frecce della tastiera e il controller: D-pad o leva sinistra, oppure i quattro tasti frontali (A/B/X/Y su Xbox, ✕/○/□/△ su PlayStation, B/A/Y/X su Nintendo).' }));
         box.appendChild(h('div', { class: 'grid' }, keySel(s, 0, 'Freccia sinistra'), keySel(s, 1, 'Freccia giu'), keySel(s, 2, 'Freccia su'), keySel(s, 3, 'Freccia destra')));
         box.appendChild(h('h2', { text: 'Dialoghi prima di partire' }));
         box.appendChild(h('div', { class: 'note', text: 'Le battute compaiono prima della canzone. Si avanza con INVIO o toccando, ESC le salta.' }));
@@ -7152,7 +7156,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             h('div', { class: 'row' }, MG.pubBtn, h('button', { class: 'b', type: 'button', onclick: function () { MG.pub.hidden = true; } }, 'Indietro / Back'), MG.pubMsg)));
         document.body.appendChild(MG.pub);
         MG.pvname = h('b', { text: '' });
-        MG.pvbox = h('div', { class: 'pvbox' }, 'Premi Gioca per provare la canzone qui. Tasti: D F J K. Le frecce della tastiera non sono attive in partita. Spazio = salta, Shift = abbassati. Esc = stop.');
+        MG.pvbox = h('div', { class: 'pvbox' }, 'Premi Gioca per provare la canzone qui. Tasti: D F J K oppure le frecce della tastiera. Controller: D-pad o leva sinistra, o i quattro tasti frontali. Spazio = salta, Shift = abbassati. Esc = stop.');
         MG.pv = h('div', { id: 'mmprev', hidden: true }, h('div', { class: 'row' }, h('b', { text: 'Anteprima:' }), MG.pvname), MG.pvbox, h('div', { class: 'row' }, h('button', { class: 'b pri', type: 'button', onclick: function () { return startPreview(false); } }, '▶ Gioca'), h('button', { class: 'b', type: 'button', onclick: function () { return startPreview(true); } }, '🤖 Bot Play'), h('button', { class: 'b x', type: 'button', onclick: endPreview }, '■ Stop'), h('button', { class: 'b', type: 'button', onclick: function () { MG.pvbox.classList.toggle('min'); } }, '– / +')));
         document.body.appendChild(MG.pv);
     }
@@ -10699,6 +10703,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     /* ================= CONTROLLER (Xbox / PlayStation / generici) ================= */
     var GP = { prev: {}, lane: [0, 0, 0, 0], on: false, name: '' };
+    addEventListener('gamepadconnected', function (e) { GP.on = true; GP.name = (e.gamepad && e.gamepad.id) || ''; });
+    addEventListener('gamepaddisconnected', function () { GP.on = false; });
     function gpList() { try {
         var f = navigator.getGamepads || navigator.webkitGetGamepads;
         return f ? f.call(navigator) || [] : [];
@@ -10707,23 +10713,24 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         return [];
     } }
     function gpPoll() {
-        var e_63, _a;
         var pads = gpList();
-        var cur = {}, any = false;
-        var _loop_8 = function (i) {
+        var cur = {}, lanes = [0, 0, 0, 0], any = false;
+        for (var i = 0; i < pads.length; i++) {
             var p = pads[i];
             if (!p || p.connected === false)
-                return "continue";
+                continue;
             any = true;
             GP.name = p.id || '';
             var b = p.buttons || [], ax = p.axes || [];
             var bt = function (k) { return !!(b[k] && (b[k].pressed || b[k].value > .5)); };
             var set = function (k, v) { if (v)
                 cur[k] = 1; };
-            set('up', bt(12) || (ax[1] < -.6));
-            set('down', bt(13) || (ax[1] > .6));
-            set('left', bt(14) || (ax[0] < -.6));
-            set('right', bt(15) || (ax[0] > .6));
+            var left = bt(14) || (ax[0] < -.6), right = bt(15) || (ax[0] > .6);
+            var up = bt(12) || (ax[1] < -.6), down = bt(13) || (ax[1] > .6);
+            set('up', up);
+            set('down', down);
+            set('left', left);
+            set('right', right);
             set('fL', bt(2));
             set('fD', bt(0));
             set('fU', bt(3));
@@ -10732,39 +10739,28 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             set('duck', bt(5) || bt(7));
             set('start', bt(9));
             set('sel', bt(8));
-        };
-        for (var i = 0; i < pads.length; i++) {
-            _loop_8(i);
+            if (left || bt(2))
+                lanes[0] = 1;
+            if (down || bt(0))
+                lanes[1] = 1;
+            if (up || bt(3))
+                lanes[2] = 1;
+            if (right || bt(1))
+                lanes[3] = 1;
         }
         GP.on = any;
-        var ev = function (k) { return cur[k] && !GP.prev[k]; }, rel = function (k) { return !cur[k] && GP.prev[k]; };
-        var playing = state === 'playing' || (PREV.on && state === 'playing');
-        var laneKeys = [['left', 'fL', 0], ['down', 'fD', 1], ['up', 'fU', 2], ['right', 'fR', 3]];
+        var ev = function (k) { return cur[k] && !GP.prev[k]; };
         if (state === 'playing') {
-            try {
-                for (var laneKeys_1 = __values(laneKeys), laneKeys_1_1 = laneKeys_1.next(); !laneKeys_1_1.done; laneKeys_1_1 = laneKeys_1.next()) {
-                    var _b = __read(laneKeys_1_1.value, 3), a = _b[0], f = _b[1], l = _b[2];
-                    var dn = (a !== 'left' && a !== 'right' && a !== 'up' && a !== 'down') ? 0 : 0;
-                    if (ev(a) || ev(f)) {
-                        GP.lane[l]++;
-                        if (GP.lane[l] === 1) {
-                            ac();
-                            press(l);
-                        }
-                    }
-                    if (rel(a) || rel(f)) {
-                        GP.lane[l] = Math.max(0, GP.lane[l] - 1);
-                        if (GP.lane[l] === 0)
-                            release(l);
-                    }
+            for (var l = 0; l < 4; l++) {
+                if (lanes[l] && !GP.lane[l]) {
+                    GP.lane[l] = 1;
+                    ac();
+                    press(l);
                 }
-            }
-            catch (e_63_1) { e_63 = { error: e_63_1 }; }
-            finally {
-                try {
-                    if (laneKeys_1_1 && !laneKeys_1_1.done && (_a = laneKeys_1.return)) _a.call(laneKeys_1);
+                else if (!lanes[l] && GP.lane[l]) {
+                    GP.lane[l] = 0;
+                    release(l);
                 }
-                finally { if (e_63) throw e_63.error; }
             }
             if (ev('jump'))
                 dodge('jump');
@@ -10889,7 +10885,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     idbGet('installed').then(function (m) { if (m && !MODACTIVE)
         applyMod(m); }).catch(function () { });
     try {
-        window.__br = { startPreview: startPreview, endPreview: endPreview, dodge: dodge, PREV: PREV, songFromMod: songFromMod, normMod: normMod, doMiss: doMiss, ghost: ghost, songDone: songDone, filmTick: filmTick, finishFilm: finishFilm, openHub: openHub, buildMG: buildMG, get JUDGE() { return JUDGE; }, get state() { return state; }, set state(v) { state = v; }, get run() { return run; }, SONGS: SONGS, applyMod: applyMod, opts: opts, press: press, startFree: startFree, get UI() { return UI; }, get MODCFG() { return MODCFG; }, get MG() { return MG; }, get NOTE() { return NOTE; }, get COLORS() { return COLORS; }, get FILM() { return FILM; }, idbGet: idbGet, playCustom: playCustom, sndBuf: sndBuf, SBUF: SBUF, specUrl: specUrl, openCursorPoint: openCursorPoint, ac: ac, get AC() { return AC; }, get OUT() { return OUT; }, set OUT(v) { OUT = v; } };
+        window.__br = { startPreview: startPreview, endPreview: endPreview, dodge: dodge, PREV: PREV, songFromMod: songFromMod, normMod: normMod, doMiss: doMiss, ghost: ghost, songDone: songDone, filmTick: filmTick, finishFilm: finishFilm, openHub: openHub, buildMG: buildMG, get JUDGE() { return JUDGE; }, get state() { return state; }, set state(v) { state = v; }, get run() { return run; }, SONGS: SONGS, applyMod: applyMod, opts: opts, press: press, startFree: startFree, get UI() { return UI; }, get MODCFG() { return MODCFG; }, get MG() { return MG; }, get NOTE() { return NOTE; }, get COLORS() { return COLORS; }, get FILM() { return FILM; }, get GP() { return GP; }, gpPoll: gpPoll, idbGet: idbGet, playCustom: playCustom, sndBuf: sndBuf, SBUF: SBUF, specUrl: specUrl, openCursorPoint: openCursorPoint, ac: ac, get AC() { return AC; }, get OUT() { return OUT; }, set OUT(v) { OUT = v; } };
     }
     catch (e) { }
     try {
