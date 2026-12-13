@@ -7140,7 +7140,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         MG.tabsEl = h('div', { class: 'tabs' });
         MG.body = h('div', { class: 'body' });
         MG.toastEl = h('div', { class: 'toast', hidden: true });
-        MG.root = h('div', { id: 'mm', hidden: true }, h('div', { class: 'top' }, h('h1', { text: 'MOD MANAGER' }), h('button', { class: 'b', type: 'button', onclick: installMod }, 'Installa nel gioco'), h('button', { class: 'b', type: 'button', onclick: downloadMod }, 'Scarica'), h('button', { class: 'b pri', type: 'button', onclick: closeMods }, 'Chiudi')), MG.tabsEl, MG.body, MG.toastEl);
+        MG.copyBtn = h('button', { class: 'b', type: 'button', onclick: function () { MG.copyEl.hidden = !MG.copyEl.hidden; MG.copyBtn.textContent = MG.copyEl.hidden ? 'Mostra copyright' : 'Togli copyright'; } }, 'Togli copyright');
+        MG.root = h('div', { id: 'mm', hidden: true }, h('div', { class: 'top' }, h('h1', { text: 'MOD MANAGER' }), h('button', { class: 'b', type: 'button', onclick: installMod }, 'Installa nel gioco'), h('button', { class: 'b', type: 'button', onclick: downloadMod }, 'Scarica'), MG.copyBtn, h('button', { class: 'b pri', type: 'button', onclick: closeMods }, 'Chiudi')), MG.tabsEl, MG.body, MG.toastEl);
         MG.copyEl = h('div', { style: 'position:fixed;left:14px;bottom:14px;z-index:32;max-width:min(560px,60vw);background:rgba(27,18,64,.97);border:1px solid #ffe14a;border-radius:10px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.45);color:#ffe14a;font:11.5px/1.35 system-ui,"Segoe UI",Arial,sans-serif;pointer-events:none' },
             h('b', { text: '© Copyright / Copyright' }),
             h('div', { style: 'margin-top:4px', text: 'Prima di pubblicare accetta i termini di servizi online: prima di pubblicare una mod devi avere il consenso copyright, se la canzone non ha il copyright non succederà nulla!, se non hai il copyright i creatori del gioco non centrano nulla.' }),
