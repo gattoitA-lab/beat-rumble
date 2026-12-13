@@ -4042,7 +4042,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         return { name: s.name || ('Canzone ' + (i + 1)), opp: opp, oppName: oppNameOf(opp, m), diff: diff, k: 0, mod: true, pl: s.pl || '', film: Array.isArray(s.film) ? s.film : [], cd: s.cd == null ? 4 : Math.max(0, Math.min(8, +s.cd)), notes: s.notes || null, mWhen: s.mWhen || 'auto', vWhen: s.vWhen || 'via',
             bpm: s.bpm, root: s.root, prog: PROGS[(s.prog | 0) % PROGS.length], kick: KICKS[(s.kick | 0) % KICKS.length],
             p8: s.p8, p16: s.p16, pj: s.pj, mut: s.mut, cycles: Math.max(3, Math.min(2000, Math.max(s.cycles | 0, Math.ceil(((s.chart || []).reduce(function (q, c) { return Math.max(q, (c.b || 0) + (c.len || 0)); }, 0) + 12) / 16)))), speed: s.speed, pen: s.pen, arp: s.arp ? 1 : 0, seed: s.seed | 0,
-            bg: [bg.c1 || '#10063a', bg.c2 || '#ff4fa3'], deco: bg.kind === 'preset' ? (bg.preset || 'none') : 'none', bgc: (bg.kind === 'image' || bg.kind === 'video') && bg.src ? bg : null,
+            bg: [bg.c1 || '#10063a', bg.c2 || '#ff4fa3'], deco: bg.kind === 'preset' ? (bg.preset || 'none') : 'none', bgc: (bg.kind === 'image' || bg.kind === 'video') && (bg.src || bg.filekey) ? bg : null,
             dialogue: (s.dialogue || []).filter(function (d) { return d && d.text; }), events: s.events || [], objects: s.objects || [], zoom: s.zoom || 1, endFilm: Array.isArray(s.endFilm) ? s.endFilm : [], dmg: Object.assign({ ghost: 4, miss: 3, mine: 8 }, s.dmg || {}), keys: Array.isArray(s.keys) && s.keys.length === 4 ? s.keys.slice() : ['KeyD', 'KeyF', 'KeyJ', 'KeyK'], npath: s.npath || 'none', namp: s.namp == null ? 1 : s.namp,
             code: gatherCode(m, s), floor: s.floor !== false, chartOn: true, chart: s.chart || [], endBeat: +s.endBeat || 0, audioMode: s.audioMode || 'synth', audio: s.audio || null,
             music: (s.audioMode === 'maker' && s.music) ? Object.assign({}, s.music, { on: true }) : null,
@@ -4073,6 +4073,8 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         (m.songs || []).forEach(function (s) { if (s.floorImg && s.floorImg.src)
             all.push(s.floorImg);
             (s.endFilm || []).forEach(function (f) { if (f && f.img && f.img.src)
+                all.push(f.img); });
+            (s.film || []).forEach(function (f) { if (f && f.img && f.img.src)
                 all.push(f.img); });
             if (s.notes) {
                 (s.notes.imgs || []).forEach(function (sp) { if (sp && sp.src)
@@ -5073,7 +5075,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         box.appendChild(h('div', { class: 'grid' }, fRange('Punto di pressione X (%)', m, 'cursorPX', 0, 100, 1, function (v) { return Math.round(v) + '%'; }), fRange('Punto di pressione Y (%)', m, 'cursorPY', 0, 100, 1, function (v) { return Math.round(v) + '%'; })));
         box.appendChild(h('h2', { text: 'Salva e usa' }));
         box.appendChild(h('div', { class: 'note', text: 'Quando installi la mod nel gioco, sostituisce tutte le canzoni, i personaggi e le impostazioni. Dopo aver ricaricato la pagina e ancora attiva. Con "Ripristina" torni al gioco originale.' }));
-        box.appendChild(h('div', { class: 'row' }, h('button', { class: 'b pri', type: 'button', onclick: installMod }, 'Installa nel gioco'), h('button', { class: 'b', type: 'button', onclick: downloadMod }, 'Scarica la mod (.json)'), h('button', { class: 'b pri', type: 'button', onclick: openPublish }, 'Pubblica online'), h('button', { class: 'b', type: 'button', onclick: preparePublish }, 'Scarica il pacchetto'), fileBtn('Importa una mod', '.json,application/json', importModFile), h('button', { class: 'b x', type: 'button', onclick: restoreOriginal }, 'Ripristina il gioco originale'), h('button', { class: 'b x', type: 'button', onclick: function () { MG.mod = normMod({ name: 'La mia mod', songs: [Object.assign(songDefaults(), { name: 'Prima canzone' })] }); MG.ci = 0; MG.si = 0; touch(); renderMG(); toast('Nuova mod vuota creata'); } }, 'Nuova mod vuota')));
+        box.appendChild(h('div', { class: 'row' }, h('button', { class: 'b pri', type: 'button', onclick: installMod }, 'Installa nel gioco'), h('button', { class: 'b', type: 'button', onclick: downloadMod }, 'Scarica la mod (con immagini)'), h('button', { class: 'b pri', type: 'button', onclick: openPublish }, 'Pubblica online'), h('button', { class: 'b', type: 'button', onclick: preparePublish }, 'Scarica il pacchetto'), fileBtn('Importa una mod', '.json,application/json', importModFile), h('button', { class: 'b x', type: 'button', onclick: restoreOriginal }, 'Ripristina il gioco originale'), h('button', { class: 'b x', type: 'button', onclick: function () { MG.mod = normMod({ name: 'La mia mod', songs: [Object.assign(songDefaults(), { name: 'Prima canzone' })] }); MG.ci = 0; MG.si = 0; touch(); renderMG(); toast('Nuova mod vuota creata'); } }, 'Nuova mod vuota')));
         box.appendChild(h('div', { class: 'note', text: 'Stato: ' + (MODACTIVE ? ('mod installata "' + MODACTIVE.name + '" (' + MODACTIVE.songs.length + ' canzoni)') : 'gioco originale') + '. Le modifiche sono salvate in automatico come bozza.' }));
         box.appendChild(h('div', { class: 'note', text: 'Pubblica online carica la mod nell\'archivio del gioco con dentro immagini, video e suoni: non serve aprire altri siti. Chi la scarica vedra "Creato da" e "Verificato da".' }));
         return box;
@@ -5092,21 +5094,17 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     function restoreOriginal() { idbDel('installed').catch(function () { }); applyMod(null); renderMG(); toast('Gioco originale ripristinato'); }
     function downloadMod() {
-        var blob;
-        try {
-            blob = new Blob([JSON.stringify(MG.mod)], { type: 'application/json' });
-        }
-        catch (e) {
-            toast('Mod troppo grande per essere scaricata');
+        if (!validateMod(MG.mod))
             return;
-        }
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = (MG.mod.name || 'mod').replace(/[^a-z0-9_-]+/gi, '_') + '.brmod.json';
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-        toast('Mod scaricata. Per usarla: Importa una mod, poi Installa.');
+        toast('Preparo il file con immagini, video e suoni...');
+        buildBundle().then(function (b) {
+            var kb = downloadBundleFile(b);
+            if (!kb) {
+                toast('Mod troppo grande per essere scaricata');
+                return;
+            }
+            toast('Mod scaricata (' + kb + ' KB' + (b.missing ? ' - ' + b.missing + ' file mancanti' : '') + '). Per usarla: Importa una mod, poi Installa.');
+        }).catch(function () { toast('Impossibile preparare il file'); });
     }
     function collectFilekeys(o, out) {
         if (!o || typeof o !== 'object')
@@ -5148,7 +5146,13 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
         });
     }
     function downloadBundleFile(b) {
-        var blob = new Blob([JSON.stringify(b)], { type: 'application/json' });
+        var blob;
+        try {
+            blob = new Blob([JSON.stringify(b)], { type: 'application/json' });
+        }
+        catch (e) {
+            return 0;
+        }
         var a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = ((b.mod && b.mod.name) || 'mod').replace(/[^a-z0-9_-]+/gi, '_') + '.json';
@@ -5166,6 +5170,20 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             toast('Pacchetto pronto (' + kb + ' KB)' + (b.missing ? ' - ' + b.missing + ' file mancanti' : '') + '. Puoi conservarlo o usare Pubblica online.');
         }).catch(function () { toast('Impossibile preparare il file'); });
     }
+    function applyMediaUrls(o) {
+        if (!o || typeof o !== 'object')
+            return;
+        if (Array.isArray(o)) {
+            for (var i = 0; i < o.length; i++)
+                applyMediaUrls(o[i]);
+            return;
+        }
+        if (typeof o.filekey === 'string' && o.filekey && MEDIAURL[o.filekey])
+            o.src = MEDIAURL[o.filekey];
+        for (var k in o)
+            if (Object.prototype.hasOwnProperty.call(o, k) && k !== 'filekey')
+                applyMediaUrls(o[k]);
+    }
     function saveBundleMedia(b) {
         var media = (b && b.media) || {};
         return Object.keys(media).reduce(function (p, k) {
@@ -5174,7 +5192,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                     return idbMediaPut(k, blob).then(function () { MEDIAURL[k] = URL.createObjectURL(blob); });
                 }).catch(function () { });
             });
-        }, Promise.resolve());
+        }, Promise.resolve()).then(function () { applyMediaUrls(b && b.mod); });
     }
     function loadBundle(b, install) {
         saveBundleMedia(b).then(function () {
@@ -5182,6 +5200,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
             MG.mod = m;
             MG.ci = 0;
             MG.si = 0;
+            preloadMod(m);
             touch();
             if (install)
                 return idbSet('installed', JSON.parse(JSON.stringify(m))).then(function () {
@@ -5203,13 +5222,19 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
                 loadBundle(d, false);
                 return;
             }
-            var m = normMod(d);
-            MG.mod = m;
-            MG.ci = 0;
-            MG.si = 0;
-            touch();
-            renderMG();
-            toast('Mod "' + m.name + '" importata: ora premi Installa nel gioco');
+            var m = normMod(d), keys = {};
+            collectFilekeys(m, keys);
+            var list = Object.keys(keys);
+            Promise.all(list.map(function (k) { return idbMediaGet(k).then(function (b) { return !!(b || MEDIAURL[k]); }).catch(function () { return false; }); })).then(function (have) {
+                var miss = have.filter(function (x) { return !x; }).length;
+                MG.mod = m;
+                MG.ci = 0;
+                MG.si = 0;
+                preloadMod(m);
+                touch();
+                renderMG();
+                toast('Mod "' + m.name + '" importata' + (miss ? ' - ' + miss + ' immagini o video mancano: questo file vecchio non li contiene' : '') + ': ora premi Installa nel gioco');
+            });
         }
         catch (e) {
             toast('File mod non valido');
@@ -10885,7 +10910,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     idbGet('installed').then(function (m) { if (m && !MODACTIVE)
         applyMod(m); }).catch(function () { });
     try {
-        window.__br = { startPreview: startPreview, endPreview: endPreview, dodge: dodge, PREV: PREV, songFromMod: songFromMod, normMod: normMod, doMiss: doMiss, ghost: ghost, songDone: songDone, filmTick: filmTick, finishFilm: finishFilm, openHub: openHub, buildMG: buildMG, get JUDGE() { return JUDGE; }, get state() { return state; }, set state(v) { state = v; }, get run() { return run; }, SONGS: SONGS, applyMod: applyMod, opts: opts, press: press, startFree: startFree, get UI() { return UI; }, get MODCFG() { return MODCFG; }, get MG() { return MG; }, get NOTE() { return NOTE; }, get COLORS() { return COLORS; }, get FILM() { return FILM; }, get GP() { return GP; }, gpPoll: gpPoll, idbGet: idbGet, playCustom: playCustom, sndBuf: sndBuf, SBUF: SBUF, specUrl: specUrl, openCursorPoint: openCursorPoint, ac: ac, get AC() { return AC; }, get OUT() { return OUT; }, set OUT(v) { OUT = v; } };
+        window.__br = { startPreview: startPreview, endPreview: endPreview, dodge: dodge, PREV: PREV, songFromMod: songFromMod, normMod: normMod, buildBundle: buildBundle, loadBundle: loadBundle, idbMediaPut: idbMediaPut, idbMediaGet: idbMediaGet, idbDel: idbDel, doMiss: doMiss, ghost: ghost, songDone: songDone, filmTick: filmTick, finishFilm: finishFilm, openHub: openHub, buildMG: buildMG, get JUDGE() { return JUDGE; }, get state() { return state; }, set state(v) { state = v; }, get run() { return run; }, SONGS: SONGS, applyMod: applyMod, opts: opts, press: press, startFree: startFree, get UI() { return UI; }, get MODCFG() { return MODCFG; }, get MG() { return MG; }, get NOTE() { return NOTE; }, get COLORS() { return COLORS; }, get FILM() { return FILM; }, get GP() { return GP; }, gpPoll: gpPoll, idbGet: idbGet, playCustom: playCustom, sndBuf: sndBuf, SBUF: SBUF, specUrl: specUrl, openCursorPoint: openCursorPoint, ac: ac, get AC() { return AC; }, get OUT() { return OUT; }, set OUT(v) { OUT = v; } };
     }
     catch (e) { }
     try {
